@@ -1,0 +1,39 @@
+# Sidecar config. `sidecar setup` writes this for you; edit it by hand if you like.
+# Location: %AppData%\sidecar\config.toml on Windows, ~/.config/sidecar/config.toml on Linux,
+# ~/Library/Application Support/sidecar/config.toml on macOS, or $SIDECAR_HOME/config.toml.
+
+listen = "127.0.0.1:8788"
+
+# Bare model names (like "claude-sonnet-5") go to this adapter.
+default_adapter = "claude-code"
+
+# Claude Code, signed in with your own Claude login (`claude auth login`).
+[adapters.claude-code]
+type = "claude-code"
+# path = "C:\\Users\\you\\AppData\\Roaming\\npm\\claude.cmd"   # only if claude is not on PATH
+concurrency = 2
+
+# Ollama on this computer.
+[adapters.local]
+type = "openai-compatible"
+base_url = "http://127.0.0.1:11434/v1"
+
+# Gemini through its OpenAI-compatible endpoint. Keys are never written here:
+# use "keychain" (saved by `sidecar setup`) or "env:NAME".
+[adapters.gemini]
+type = "openai-compatible"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+key = "keychain"
+
+# A preset: call it as model "preset/action-items".
+[presets.action-items]
+model = "claude-code/sonnet"
+system = "Pull out the action items from the text you are given."
+schema = '''
+{
+  "type": "object",
+  "properties": { "items": { "type": "array", "items": { "type": "string" } } },
+  "required": ["items"]
+}
+'''
+retries = 2
