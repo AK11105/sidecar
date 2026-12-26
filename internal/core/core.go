@@ -93,6 +93,16 @@ type Adapter interface {
 	Run(ctx context.Context, req *Request, emit Emit) (*Result, error)
 }
 
+// Resumer is an adapter that can continue its own saved conversation, so a
+// session need not resend its history.
+type Resumer interface {
+	CanResume() bool
+	// RunResume runs the new turns in req. id is the backend's session id
+	// from an earlier call, or empty for a new session; workDir is a folder
+	// kept for the session. It returns the session id to use next time.
+	RunResume(ctx context.Context, req *Request, id, workDir string, emit Emit) (*Result, string, error)
+}
+
 // Error is an error with an HTTP status and an API error type.
 type Error struct {
 	Status     int

@@ -4,6 +4,10 @@
 
 listen = "127.0.0.1:8788"
 
+# Saved answers for requests that set use_cache. Caching is off otherwise.
+[cache]
+ttl = "168h"
+
 # Bare model names (like "claude-sonnet-5") go to this adapter.
 default_adapter = "claude-code"
 

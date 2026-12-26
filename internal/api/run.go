@@ -10,11 +10,13 @@ import (
 
 // runRequest is the body of POST /sidecar/run.
 type runRequest struct {
-	Model   string          `json:"model"`
-	Prompt  string          `json:"prompt"`
-	System  string          `json:"system"`
-	Schema  json.RawMessage `json:"schema"`
-	Retries *int            `json:"retries"`
+	Model    string          `json:"model"`
+	Prompt   string          `json:"prompt"`
+	System   string          `json:"system"`
+	Schema   json.RawMessage `json:"schema"`
+	Retries  *int            `json:"retries"`
+	Session  string          `json:"session"`
+	UseCache bool            `json:"use_cache"`
 }
 
 // handleRun is the one-call endpoint: a prompt in, the answer out. With a
@@ -36,7 +38,9 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 		retries = *body.Retries
 	}
 	req := &core.Request{System: body.System, Messages: []core.Message{core.TextMessage("user", body.Prompt)}, Schema: body.Schema}
-	o, err := s.run(r.Context(), &call{endpoint: "run", model: body.Model, req: req, retries: retries})
+	c := &call{endpoint: "run", model: body.Model, req: req, retries: retries, session: body.Session, useCache: body.UseCache}
+	headerOptions(r, c)
+	o, err := s.run(r.Context(), c)
 	s.log("run", start, o, status(err), err)
 	setSidecarHeaders(w, o)
 	if err != nil {

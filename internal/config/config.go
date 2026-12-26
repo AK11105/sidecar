@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/BurntSushi/toml"
 	"github.com/zalando/go-keyring"
@@ -31,8 +32,28 @@ type Config struct {
 	Listen         string                   `toml:"listen"`
 	DefaultAdapter string                   `toml:"default_adapter"`
 	LogPrompts     bool                     `toml:"log_prompts"`
+	Cache          CacheConfig              `toml:"cache"`
 	Adapters       map[string]AdapterConfig `toml:"adapters"`
 	Presets        map[string]PresetConfig  `toml:"presets"`
+}
+
+// CacheConfig is the [cache] table. The cache is used only by requests that
+// set use_cache.
+type CacheConfig struct {
+	// TTL is how long a saved answer stays usable, as a Go duration such as "168h".
+	TTL string `toml:"ttl,omitempty"`
+}
+
+// CacheTTL parses the cache's TTL; zero means the default.
+func (c *Config) CacheTTL() (time.Duration, error) {
+	if c.Cache.TTL == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(c.Cache.TTL)
+	if err != nil {
+		return 0, fmt.Errorf("cache ttl %q: %w", c.Cache.TTL, err)
+	}
+	return d, nil
 }
 
 // AdapterConfig is one [adapters.<name>] table.
@@ -121,6 +142,9 @@ func (c *Config) Validate() error {
 		if a.Key != "" && a.Key != "keychain" && !strings.HasPrefix(a.Key, "env:") {
 			return fmt.Errorf(`adapter %q: key must be "keychain" or "env:NAME", never the key itself`, name)
 		}
+	}
+	if _, err := c.CacheTTL(); err != nil {
+		return err
 	}
 	if c.DefaultAdapter != "" {
 		if _, ok := c.Adapters[c.DefaultAdapter]; !ok {

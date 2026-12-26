@@ -12,7 +12,7 @@ Sidecar is not a hosted service and not a local OpenRouter. Each person runs the
 
 ## Status
 
-Phase 1 is in progress. See [docs/PLAN.md](docs/PLAN.md) for the design.
+Phase 1 is built; sessions and the opt-in answer cache are the first part of phase 2. See [docs/PLAN.md](docs/PLAN.md) for the design.
 
 ## Quick start
 
@@ -52,6 +52,22 @@ curl http://127.0.0.1:8788/sidecar/run -H "x-api-key: $TOKEN" -d '{
 
 The same works on `/v1/messages` (a `sidecar.schema` field, or `output_format`) and on `/v1/chat/completions` (`response_format`). Save a prompt, schema and model as a preset and call it as `model: "preset/<name>"`; see [docs/config.example.toml](docs/config.example.toml).
 
+### Sessions
+
+Name a session and send only the new message; Sidecar keeps the history. Claude Code resumes its own saved conversation, so nothing is resent:
+
+```python
+client.messages.create(model="claude-code/sonnet", max_tokens=1024,
+    messages=[{"role": "user", "content": "And the next step?"}],
+    extra_body={"sidecar": {"session": "planning"}})
+```
+
+On `/sidecar/run` it is a top-level `"session"` field, and any endpoint takes an `x-sidecar-session` header. `GET /sidecar/sessions` lists them, and `DELETE /sidecar/sessions/<name>` ends one. A session stays with the adapter it started on.
+
+### Answer cache (opt-in)
+
+Caching is off unless a request asks for it with `"use_cache": true` (inside `sidecar` on `/v1/messages` and `/v1/chat/completions`, top-level on `/sidecar/run`, or an `x-sidecar-use-cache: true` header). A repeat of the same model, prompt, schema and settings is then answered from the cache, and the response says `x-sidecar-cache: hit` or `miss`. Session requests are never cached. Saved answers last 7 days by default (`[cache] ttl`); `sidecar cache clear` removes them.
+
 ### Model names
 
 - `claude-code/sonnet`, `claude-code/opus`, or any model name Claude Code accepts.
@@ -59,7 +75,9 @@ The same works on `/v1/messages` (a `sidecar.schema` field, or `output_format`) 
 - `preset/<name>` for a saved preset.
 - A bare name goes to `default_adapter`.
 
-Responses carry `x-sidecar-adapter`, `x-sidecar-model`, `x-sidecar-attempts`, and `x-sidecar-ignored` (settings a CLI could not honour, such as `temperature`).
+Responses carry `x-sidecar-adapter`, `x-sidecar-model`, `x-sidecar-attempts`, `x-sidecar-cache`, `x-sidecar-session`, and `x-sidecar-ignored` (settings a CLI could not honour, such as `temperature`).
+
+To check Sidecar against your real Claude Code login, follow [docs/LIVE-TEST.md](docs/LIVE-TEST.md) and run `sidecar selftest`.
 
 ## Ground rules
 

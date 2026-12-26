@@ -4,7 +4,7 @@ Sidecar is one Go program that runs on each user's own computer. Projects call o
 
 ## Scope
 
-- **In:** a few adapters, schema override, presets, a one-call JSON endpoint, Claude Messages and OpenAI Chat formats.
+- **In:** a few adapters, schema override, presets, a one-call JSON endpoint, sessions, an opt-in answer cache, Claude Messages and OpenAI Chat formats.
 - **Out:** a provider catalogue, a routing engine, automatic switching between providers, hosting for other people.
 
 ## API
@@ -26,6 +26,14 @@ Model names are `adapter/model`, for example `claude-code/sonnet` or `local/qwen
 1. The caller names a JSON Schema: `sidecar.schema` on `/v1/messages`, `response_format` on `/v1/chat/completions`, `schema` on `/sidecar/run`, or in a preset.
 2. Sidecar asks the backend for it natively where it can: `claude -p --json-schema`, Codex's output schema, or the API's structured output. Otherwise it adds instructions to the prompt.
 3. Sidecar validates the final answer itself. If it is not valid, it retries with the validation errors (twice by default), then returns 422 with what failed.
+
+## Sessions
+
+A request can name a session (`sidecar.session`, `session` on `/sidecar/run`, or `x-sidecar-session`). The caller sends only the new turns; Sidecar keeps the history in its folder. Claude Code resumes its own conversation with `--resume` and runs in a folder kept for that session, so history is not resent. Other adapters get the saved history prepended. A session stays with the adapter it started on (409 otherwise). `GET /sidecar/sessions`, `GET` and `DELETE /sidecar/sessions/{name}`.
+
+## Answer cache
+
+Off unless a request sets `use_cache` (or `x-sidecar-use-cache: true`). The key covers the adapter, model, system prompt, messages, schema and sampling settings. Answers last 7 days by default (`[cache] ttl`). Session requests are never cached. Responses say `x-sidecar-cache: hit`, `miss` or `skipped`.
 
 ## Adapters
 
@@ -63,9 +71,11 @@ Phase 2 adds a warm pool of processes started with `--input-format stream-json`,
 
 ## Phases
 
-1. **Core:** server, token, config, Messages and Chat endpoints, Claude Code and OpenAI-compatible adapters, schema override with validation and retry, presets, `/sidecar/run`, `setup` and `doctor`.
-2. **More from the CLIs:** warm Claude Code processes, Codex through `codex app-server`, folder mode (read-only), sessions.
-3. **Nice to have:** answer cache, compare two models, Responses API, a local setup page, start at login.
+1. **Core (built):** server, token, config, Messages and Chat endpoints, Claude Code and OpenAI-compatible adapters, schema override with validation and retry, presets, `/sidecar/run`, `setup` and `doctor`.
+2. **Sessions and speed:** sessions and the opt-in answer cache (built), then warm Claude Code processes and Codex through `codex app-server`.
+3. **Later:** compare two models side by side, Responses API, a local setup page, start at login.
+
+Dropped: folder mode.
 
 ## Still to check
 

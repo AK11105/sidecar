@@ -29,8 +29,25 @@ type messagesRequest struct {
 
 // sidecarOptions are Sidecar's additions to a request.
 type sidecarOptions struct {
-	Schema  json.RawMessage `json:"schema"`
-	Retries *int            `json:"retries"`
+	Schema   json.RawMessage `json:"schema"`
+	Retries  *int            `json:"retries"`
+	Session  string          `json:"session"`
+	UseCache bool            `json:"use_cache"`
+}
+
+// apply copies the options onto a call.
+func (o *sidecarOptions) apply(c *call) {
+	if o == nil {
+		return
+	}
+	if len(o.Schema) > 0 {
+		c.req.Schema = o.Schema
+	}
+	if o.Retries != nil {
+		c.retries = *o.Retries
+	}
+	c.session = o.Session
+	c.useCache = o.UseCache
 }
 
 type rawMessage struct {
@@ -102,20 +119,12 @@ func (s *Server) handleMessages(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, core.Errorf(http.StatusBadRequest, "invalid_request_error", "messages is empty"))
 		return
 	}
-	retries := -1
 	if body.OutputFormat != nil && len(body.OutputFormat.Schema) > 0 {
 		req.Schema = body.OutputFormat.Schema
 	}
-	if body.Sidecar != nil {
-		if len(body.Sidecar.Schema) > 0 {
-			req.Schema = body.Sidecar.Schema
-		}
-		if body.Sidecar.Retries != nil {
-			retries = *body.Sidecar.Retries
-		}
-	}
-
-	c := &call{endpoint: "messages", model: body.Model, req: req, retries: retries}
+	c := &call{endpoint: "messages", model: body.Model, req: req, retries: -1}
+	body.Sidecar.apply(c)
+	headerOptions(r, c)
 	id := newID("msg_")
 	var stream *sse
 	startStream := func() {

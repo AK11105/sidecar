@@ -56,9 +56,20 @@ func (a *Adapter) Models(ctx context.Context) ([]core.ModelInfo, error) {
 	return out, nil
 }
 
+// Options change how one run starts.
+type Options struct {
+	// Persist keeps Claude Code's own record of the conversation, so a later
+	// run can resume it. Off for stateless requests.
+	Persist bool
+	// Resume is a Claude Code session id to continue.
+	Resume string
+	// WorkDir is the folder to run in; empty means a fresh temporary one.
+	WorkDir string
+}
+
 // Args builds the command line for one request. sysFile is the path of the
 // file holding the system prompt.
-func Args(req *core.Request, sysFile string) []string {
+func Args(req *core.Request, sysFile string, o Options) []string {
 	args := []string{
 		"-p",
 		"--output-format", "stream-json",
@@ -67,7 +78,12 @@ func Args(req *core.Request, sysFile string) []string {
 		"--system-prompt-file", sysFile,
 		"--tools", "",
 		"--strict-mcp-config",
-		"--no-session-persistence",
+	}
+	if !o.Persist {
+		args = append(args, "--no-session-persistence")
+	}
+	if o.Resume != "" {
+		args = append(args, "--resume", o.Resume)
 	}
 	if req.Model != "" {
 		args = append(args, "--model", req.Model)
@@ -116,14 +132,48 @@ func Ignored(req *core.Request) []string {
 }
 
 func (a *Adapter) Run(ctx context.Context, req *core.Request, emit core.Emit) (*core.Result, error) {
+	res, _, err := a.run(ctx, req, Options{}, emit)
+	return res, err
+}
+
+// CanResume reports that Claude Code can continue its own conversations.
+func (a *Adapter) CanResume() bool { return true }
+
+// RunResume runs the new turns of a session. With an id it resumes that
+// Claude Code conversation and sends only the turns after the last answer.
+func (a *Adapter) RunResume(ctx context.Context, req *core.Request, id, workDir string, emit core.Emit) (*core.Result, string, error) {
+	r := req
+	if id != "" {
+		r = req.Clone()
+		r.Messages = afterLastAnswer(req.Messages)
+	}
+	return a.run(ctx, r, Options{Persist: true, Resume: id, WorkDir: workDir}, emit)
+}
+
+// afterLastAnswer keeps the messages after the last assistant turn: those
+// are what Claude Code has not seen yet in a resumed conversation.
+func afterLastAnswer(msgs []core.Message) []core.Message {
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Role == "assistant" {
+			return msgs[i+1:]
+		}
+	}
+	return msgs
+}
+
+func (a *Adapter) run(ctx context.Context, req *core.Request, o Options, emit core.Emit) (*core.Result, string, error) {
 	if len(req.Messages) == 0 {
-		return nil, core.Errorf(http.StatusBadRequest, "invalid_request_error", "messages is empty")
+		return nil, "", core.Errorf(http.StatusBadRequest, "invalid_request_error", "messages is empty")
 	}
-	dir, err := os.MkdirTemp("", "sidecar-claude-")
-	if err != nil {
-		return nil, err
+	dir := o.WorkDir
+	if dir == "" {
+		tmp, err := os.MkdirTemp("", "sidecar-claude-")
+		if err != nil {
+			return nil, "", err
+		}
+		defer os.RemoveAll(tmp)
+		dir = tmp
 	}
-	defer os.RemoveAll(dir)
 
 	sys := req.System
 	if strings.TrimSpace(sys) == "" {
@@ -132,15 +182,15 @@ func (a *Adapter) Run(ctx context.Context, req *core.Request, emit core.Emit) (*
 	// Keep the prompt file outside the working folder, so the empty folder stays empty.
 	sysDir, err := os.MkdirTemp("", "sidecar-sys-")
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	defer os.RemoveAll(sysDir)
 	sysFile := filepath.Join(sysDir, "system.txt")
 	if err := os.WriteFile(sysFile, []byte(sys), 0o600); err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
-	cmd := exec.CommandContext(ctx, a.bin, Args(req, sysFile)...)
+	cmd := exec.CommandContext(ctx, a.bin, Args(req, sysFile, o)...)
 	cmd.Dir = dir
 	cmd.Stdin = strings.NewReader(Prompt(req.Messages))
 	cmd.WaitDelay = 5 * time.Second
@@ -148,14 +198,14 @@ func (a *Adapter) Run(ctx context.Context, req *core.Request, emit core.Emit) (*
 	cmd.Stderr = &limitedWriter{w: &stderr, n: 16 << 10}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	if err := cmd.Start(); err != nil {
 		if errors.Is(err, exec.ErrNotFound) {
-			return nil, core.Errorf(http.StatusServiceUnavailable, "api_error",
+			return nil, "", core.Errorf(http.StatusServiceUnavailable, "api_error",
 				"Claude Code (%s) was not found; install it and run `sidecar setup`", a.bin)
 		}
-		return nil, err
+		return nil, "", err
 	}
 
 	p := &parser{emit: emit, streaming: len(req.Schema) == 0}
@@ -163,7 +213,7 @@ func (a *Adapter) Run(ctx context.Context, req *core.Request, emit core.Emit) (*
 	werr := cmd.Wait()
 
 	if ctx.Err() != nil {
-		return nil, ctx.Err()
+		return nil, "", ctx.Err()
 	}
 	if p.result == nil {
 		msg := strings.TrimSpace(stderr.String())
@@ -173,14 +223,14 @@ func (a *Adapter) Run(ctx context.Context, req *core.Request, emit core.Emit) (*
 		if werr != nil && msg == "" {
 			msg = werr.Error()
 		}
-		return nil, core.Errorf(http.StatusBadGateway, "api_error", "Claude Code returned no result: %s", msg)
+		return nil, "", core.Errorf(http.StatusBadGateway, "api_error", "Claude Code returned no result: %s", msg)
 	}
 	res, err := p.finish()
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	res.Ignored = Ignored(req)
-	return res, nil
+	return res, p.result.SessionID, nil
 }
 
 // event is the subset of Claude Code's stream-json lines that Sidecar reads.
@@ -196,6 +246,7 @@ type event struct {
 	} `json:"event"`
 
 	// result fields
+	SessionID        string          `json:"session_id"`
 	IsError          bool            `json:"is_error"`
 	Result           string          `json:"result"`
 	StructuredOutput json.RawMessage `json:"structured_output"`
