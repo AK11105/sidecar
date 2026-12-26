@@ -39,7 +39,7 @@ Expected, with your own numbers:
 
 ```text
 config: C:\Users\<you>\AppData\Roaming\sidecar\config.toml (1 adapters, 0 presets)
-claude-code: Claude Code 2.x.x (Claude Code)
+claude-code: Claude Code <the version claude reports>
 claude-code: 4 models
 claude-code: test request answered "OK" (N tokens in, M out)
 ```
