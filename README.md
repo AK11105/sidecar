@@ -6,6 +6,8 @@ Point any Anthropic or OpenAI SDK at Sidecar and it answers with your own Claude
 <p align="center">
   <a href="https://github.com/AK11105/sidecar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AK11105/sidecar"></a>
   <a href="https://github.com/AK11105/sidecar/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/AK11105/sidecar/actions/workflows/test.yml/badge.svg"></a>
+  <a href="https://goreportcard.com/report/github.com/AK11105/sidecar"><img alt="Go Report Card" src="https://goreportcard.com/badge/github.com/AK11105/sidecar"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/AK11105/sidecar"></a>
   <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/runs%20on-Windows%20%7C%20macOS%20%7C%20Linux-14213D">
 </p>
 
@@ -210,6 +212,10 @@ Each model answers in parallel, and you get every answer with its time and token
 - [How it works](docs/HOW-IT-WORKS.md): what happens to a request
 - [Changelog](CHANGELOG.md)
 
+## Contributing
+
+Bug reports, fixes and new providers are welcome. See [Contributing](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md), and [Support](SUPPORT.md) if you need help.
+
 ## Fair use
 
 Sidecar is for one person using their own accounts on their own computer.
@@ -220,3 +226,7 @@ Sidecar is for one person using their own accounts on their own computer.
 - Don't share, pool or resell a plan through it. Each provider's terms still apply to how you use your plan.
 
 Sidecar isn't made by or affiliated with Anthropic, OpenAI or Google.
+
+## License
+
+[MIT](LICENSE)
