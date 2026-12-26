@@ -13,7 +13,7 @@ sidecar selftest        # ten checks against the running Sidecar, every endpoint
 
 - **"Sidecar isn't answering at http://127.0.0.1:8788"**: it isn't running. Run `sidecar serve` to see any error in the terminal, or `sidecar service install` to run it in the background.
 - **"127.0.0.1:8788 is already in use"**: another copy is running (check with `sidecar status`), or another program has the port. To use another port, set `listen = "127.0.0.1:8790"` at the top of the config.
-- **It started at login but isn't answering**: look at the log file, `sidecar.log` in the config folder (see [Configuration](CONFIG.md) for where that is).
+- **It started at login but isn't answering**: look at the log file, `sidecar.log` in the config folder (see [Configuration](config.md) for where that is).
 - **"no providers are set up yet"**: run `sidecar setup`.
 
 ## 401: missing or wrong token

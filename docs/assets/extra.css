@@ -1,0 +1,22 @@
+:root {
+  --md-primary-fg-color: #14213D;
+  --md-primary-fg-color--light: #24345a;
+  --md-primary-fg-color--dark: #0d1629;
+  --md-accent-fg-color: #C2410C;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #14213D;
+  --md-accent-fg-color: #EA6C34;
+  --md-default-bg-color: #0f172a;
+}
+.md-header__button.md-logo img { height: 1.8rem; }
+.hero { text-align: center; padding: 1rem 0 0.5rem; }
+.hero img.wordmark { width: 320px; max-width: 80%; }
+.hero p.tagline { font-size: 1.25rem; margin: 0.6rem 0 1.2rem; }
+.grid-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+.grid-features > div { border: 1px solid var(--md-default-fg-color--lightest); border-radius: 10px; padding: 0.8rem 1rem; }
+.grid-features h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+.grid-features p { margin: 0; font-size: 0.8rem; }
+.demo { text-align: center; }
+.demo img { border-radius: 10px; max-width: 100%; }
+.demo small { color: var(--md-default-fg-color--light); }
