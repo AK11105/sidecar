@@ -166,3 +166,11 @@ func TestRunResume(t *testing.T) {
 		t.Errorf("resumed run should send only the new turn, sent %q", stdin)
 	}
 }
+
+func TestExplainSignIn(t *testing.T) {
+	err := explain("Invalid API key · Please run /login")
+	e := core.AsError(err)
+	if e == nil || e.Type != "authentication_error" || !strings.Contains(e.Message, "sign in") {
+		t.Fatalf("got %v", err)
+	}
+}

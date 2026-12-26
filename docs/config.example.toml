@@ -4,10 +4,6 @@
 
 listen = "127.0.0.1:8788"
 
-# Saved answers for requests that set use_cache. Caching is off otherwise.
-[cache]
-ttl = "168h"
-
 # Bare model names (like "claude-sonnet-5") go to this adapter.
 default_adapter = "claude-code"
 
@@ -28,6 +24,10 @@ base_url = "http://127.0.0.1:11434/v1"
 type = "openai-compatible"
 base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
 key = "keychain"
+
+# Saved answers for requests that set use_cache. Caching is off otherwise.
+[cache]
+ttl = "168h"
 
 # A preset: call it as model "preset/action-items".
 [presets.action-items]

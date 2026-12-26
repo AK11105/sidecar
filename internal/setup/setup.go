@@ -287,3 +287,6 @@ func sortedKeys(m map[string]config.AdapterConfig) []string {
 	}
 	return out
 }
+
+// Yes asks a yes-or-no question.
+func (p *Prompter) Yes(q string, def bool) bool { return p.yes(q, def) }

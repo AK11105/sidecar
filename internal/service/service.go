@@ -28,7 +28,9 @@ type Plan struct {
 }
 
 // Build returns the install plan for goos, for the binary at exe, logging to logFile.
-func Build(goos, exe, logFile, home string) Plan {
+// pathEnv is the PATH to run with, so CLIs that need node or other tools on
+// PATH still work when the login service starts with a bare environment.
+func Build(goos, exe, logFile, home, pathEnv string) Plan {
 	switch goos {
 	case "windows":
 		// PowerShell hides the console window the task would otherwise open.
@@ -47,6 +49,8 @@ func Build(goos, exe, logFile, home string) Plan {
   <key>Label</key><string>` + Label + `</string>
   <key>ProgramArguments</key>
   <array><string>` + xmlEscape(exe) + `</string><string>serve</string><string>--log-file</string><string>` + xmlEscape(logFile) + `</string></array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>` + xmlEscape(pathEnv) + `</string></dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
 </dict>
@@ -62,6 +66,7 @@ func Build(goos, exe, logFile, home string) Plan {
 Description=Sidecar local AI gateway
 
 [Service]
+Environment="PATH=` + strings.ReplaceAll(pathEnv, `"`, ``) + `"
 ExecStart="` + exe + `" serve --log-file "` + logFile + `"
 Restart=on-failure
 
@@ -93,7 +98,7 @@ func Install(logFile string) error {
 	if err != nil {
 		return err
 	}
-	p := Build(runtime.GOOS, exe, logFile, home)
+	p := Build(runtime.GOOS, exe, logFile, home, os.Getenv("PATH"))
 	if p.File != "" {
 		if err := os.MkdirAll(filepath.Dir(p.File), 0o755); err != nil {
 			return err
@@ -101,6 +106,9 @@ func Install(logFile string) error {
 		if err := os.WriteFile(p.File, []byte(p.Content), 0o644); err != nil {
 			return err
 		}
+	}
+	if runtime.GOOS == "windows" && len(p.Commands[0][5]) > 261 {
+		return fmt.Errorf("the folder paths are too long for a Windows scheduled task; move sidecar.exe to a shorter folder and try again")
 	}
 	for i, c := range p.Commands {
 		out, err := exec.Command(c[0], c[1:]...).CombinedOutput()

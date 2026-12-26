@@ -43,6 +43,7 @@ Everyday:
 
 Running it for you:
   sidecar service install        start Sidecar when you log in
+  sidecar service restart        restart it after you change the config
   sidecar service uninstall      stop doing that
 
 Checking:
@@ -133,10 +134,17 @@ func runSetup() error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("\nYour local API:\n  base URL  http://%s\n  token     %s\n", res.Config.Listen, res.Token)
+	fmt.Printf("\nYour local API:\n  base URL  http://%s\n  token     %s\n\n", res.Config.Listen, res.Token)
+	if p.Yes("Start Sidecar now and whenever you log in", true) {
+		if err := serviceCmd([]string{"install"}); err != nil {
+			fmt.Fprintf(os.Stderr, "Couldn't set that up: %v\nYou can run `sidecar serve` instead.\n", err)
+		} else {
+			fmt.Println("\nNext: `sidecar examples` shows code to paste into your project.")
+			return nil
+		}
+	}
 	fmt.Println("\nNext:")
 	fmt.Println("  sidecar serve               start it in this window")
-	fmt.Println("  sidecar service install     or have it start when you log in")
 	fmt.Println("  sidecar examples            then copy an example into your project")
 	return nil
 }
@@ -283,7 +291,11 @@ func status() error {
 		if a.CoolingUntil != nil {
 			state = "paused after a usage limit until " + a.CoolingUntil.Local().Format("15:04")
 		}
-		fmt.Printf("  %-14s %-4s %s\n", a.Name, a.Harness, state)
+		kind := "API"
+		if a.Harness == "cli" {
+			kind = "CLI"
+		}
+		fmt.Printf("  %-14s %-4s %s\n", a.Name, kind, state)
 	}
 	fmt.Printf("\nPresets: %d   Sessions: %d\n", len(v.Presets), v.Sessions)
 	return nil
@@ -305,7 +317,11 @@ func usageCmd(args []string) error {
 		fmt.Printf("No requests in the last %d days.\n", *days)
 		return nil
 	}
-	fmt.Printf("Last %d days:\n\n", *days)
+	if *days == 1 {
+		fmt.Print("Last 24 hours:\n\n")
+	} else {
+		fmt.Printf("Last %d days:\n\n", *days)
+	}
 	usage.Print(os.Stdout, rows)
 	return nil
 }
@@ -354,7 +370,7 @@ func sessionsCmd(args []string) error {
 
 func serviceCmd(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: sidecar service install | uninstall")
+		return errors.New("usage: sidecar service install | restart | uninstall")
 	}
 	switch args[0] {
 	case "install":
@@ -375,6 +391,9 @@ func serviceCmd(args []string) error {
 		}
 		fmt.Printf("Sidecar will now start when you log in, and is starting now.\nLogs: %s\nCheck it with `sidecar status`.\n", logFile)
 		return nil
+	case "restart":
+		service.Uninstall()
+		return serviceCmd([]string{"install"})
 	case "uninstall":
 		if err := service.Uninstall(); err != nil {
 			return err
@@ -382,7 +401,7 @@ func serviceCmd(args []string) error {
 		fmt.Println("Sidecar will no longer start when you log in.")
 		return nil
 	}
-	return errors.New("usage: sidecar service install | uninstall")
+	return errors.New("usage: sidecar service install | restart | uninstall")
 }
 
 func examples() error {

@@ -158,7 +158,7 @@ func (a *Adapter) Run(ctx context.Context, req *core.Request, emit core.Emit) (*
 	}
 	resp, err := a.client.Do(r)
 	if err != nil {
-		return nil, core.Errorf(http.StatusBadGateway, "api_error", "%s: %v", a.name, err)
+		return nil, a.unreachable(err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -263,8 +263,21 @@ func upstreamError(name string, resp *http.Response) error {
 		}
 	case http.StatusUnauthorized, http.StatusForbidden:
 		e.Type = "authentication_error"
+		e.Message += fmt.Sprintf(". Check the key for %s: run `sidecar setup` to save a new one", name)
 	case http.StatusNotFound, http.StatusBadRequest:
 		e.Status, e.Type = http.StatusBadRequest, "invalid_request_error"
+		if strings.Contains(strings.ToLower(msg), "model") {
+			e.Message += fmt.Sprintf(". GET /v1/models lists the models %s offers", name)
+		}
 	}
 	return e
+}
+
+// unreachable explains a failed connection to the server.
+func (a *Adapter) unreachable(err error) error {
+	hint := ""
+	if strings.Contains(err.Error(), "refused") || strings.Contains(err.Error(), "actively refused") {
+		hint = fmt.Sprintf(". Nothing is answering at %s. If it's a local server like Ollama or LM Studio, start it and try again", a.baseURL)
+	}
+	return core.Errorf(http.StatusBadGateway, "api_error", "%s: %v%s", a.name, err, hint)
 }
