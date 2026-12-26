@@ -35,6 +35,7 @@ var Models = []string{"sonnet", "opus", "haiku", "fable"}
 type Adapter struct {
 	name string
 	bin  string
+	warm *warmPools
 }
 
 // New returns an adapter named name that runs the binary bin ("claude" when empty).
@@ -132,6 +133,13 @@ func Ignored(req *core.Request) []string {
 }
 
 func (a *Adapter) Run(ctx context.Context, req *core.Request, emit core.Emit) (*core.Result, error) {
+	if a.warm != nil && len(req.Messages) > 0 {
+		if w := a.warm.take(req); w != nil {
+			if res, ok, err := a.runWarm(ctx, w, req, emit); ok {
+				return res, err
+			}
+		}
+	}
 	res, _, err := a.run(ctx, req, Options{}, emit)
 	return res, err
 }

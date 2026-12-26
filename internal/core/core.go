@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// Block is one piece of a message. Phase 1 handles text only.
+// Block is one piece of a message. Sidecar handles text blocks; others are reported as ignored.
 type Block struct {
 	Type string `json:"type"`
 	Text string `json:"text,omitempty"`

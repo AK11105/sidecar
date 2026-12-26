@@ -9,6 +9,7 @@ import (
 	"github.com/AK11105/sidecar/internal/config"
 	"github.com/AK11105/sidecar/internal/core"
 	"github.com/AK11105/sidecar/internal/providers/claudecode"
+	"github.com/AK11105/sidecar/internal/providers/codex"
 	"github.com/AK11105/sidecar/internal/providers/openaicompat"
 	"github.com/AK11105/sidecar/internal/router"
 	"github.com/AK11105/sidecar/internal/sched"
@@ -19,25 +20,44 @@ const QueueTimeout = 2 * time.Minute
 
 // DefaultConcurrency is the cap per adapter type when the config sets none.
 func DefaultConcurrency(typ string) int {
-	if typ == "claude-code" {
+	switch typ {
+	case "claude-code":
 		return 2
+	case "codex":
+		return 1
 	}
 	return 8
 }
 
 // Build makes the router: every adapter wrapped with its cap and cooldown,
-// and every preset loaded.
-func Build(c *config.Config) (*router.Router, error) {
+// and every preset loaded. Call the returned func on shutdown.
+func Build(c *config.Config) (*router.Router, func(), error) {
 	adapters := map[string]core.Adapter{}
+	var closers []func()
+	cleanup := func() {
+		for _, f := range closers {
+			f()
+		}
+	}
 	for name, ac := range c.Adapters {
 		var a core.Adapter
 		switch ac.Type {
 		case "claude-code":
-			a = claudecode.New(name, ac.Path)
+			cc := claudecode.New(name, ac.Path)
+			if ac.Warm > 0 {
+				cc.SetWarm(ac.Warm)
+				closers = append(closers, cc.Close)
+			}
+			a = cc
+		case "codex":
+			cx := codex.New(name, ac.Path)
+			cx.IgnoreUserConfig = ac.IgnoreUserConfig
+			a = cx
 		case "openai-compatible":
 			key, err := config.ResolveKey(name, ac.Key)
 			if err != nil {
-				return nil, err
+				cleanup()
+				return nil, nil, err
 			}
 			oa := openaicompat.New(name, ac.BaseURL, key, nil)
 			if ac.NativeSchema != nil {
@@ -45,7 +65,8 @@ func Build(c *config.Config) (*router.Router, error) {
 			}
 			a = oa
 		default:
-			return nil, fmt.Errorf("adapter %q: unknown type %q", name, ac.Type)
+			cleanup()
+			return nil, nil, fmt.Errorf("adapter %q: unknown type %q", name, ac.Type)
 		}
 		n := ac.Concurrency
 		if n == 0 {
@@ -57,7 +78,8 @@ func Build(c *config.Config) (*router.Router, error) {
 	for name, pc := range c.Presets {
 		s, err := config.PresetSchema(pc)
 		if err != nil {
-			return nil, fmt.Errorf("preset %q: %w", name, err)
+			cleanup()
+			return nil, nil, fmt.Errorf("preset %q: %w", name, err)
 		}
 		retries := -1
 		if pc.Retries != nil {
@@ -65,5 +87,5 @@ func Build(c *config.Config) (*router.Router, error) {
 		}
 		presets[name] = router.Preset{Model: pc.Model, System: pc.System, Schema: s, Retries: retries}
 	}
-	return router.New(adapters, presets, c.DefaultAdapter), nil
+	return router.New(adapters, presets, c.DefaultAdapter), cleanup, nil
 }

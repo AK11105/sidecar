@@ -58,12 +58,17 @@ func (c *Config) CacheTTL() (time.Duration, error) {
 
 // AdapterConfig is one [adapters.<name>] table.
 type AdapterConfig struct {
-	Type         string `toml:"type"` // "claude-code" or "openai-compatible"
+	Type         string `toml:"type"` // "claude-code", "codex" or "openai-compatible"
 	Path         string `toml:"path,omitempty"`
 	BaseURL      string `toml:"base_url,omitempty"`
 	Key          string `toml:"key,omitempty"`
 	Concurrency  int    `toml:"concurrency,omitempty"`
 	NativeSchema *bool  `toml:"native_schema,omitempty"`
+	// Warm keeps this many Claude Code processes started and waiting, per
+	// model and system prompt, to hide start-up time. 0 turns it off.
+	Warm int `toml:"warm,omitempty"`
+	// IgnoreUserConfig runs Codex without the user's own Codex settings.
+	IgnoreUserConfig bool `toml:"ignore_user_config,omitempty"`
 }
 
 // PresetConfig is one [presets.<name>] table.
@@ -131,7 +136,7 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("adapter name %q is not allowed", name)
 		}
 		switch a.Type {
-		case "claude-code":
+		case "claude-code", "codex":
 		case "openai-compatible":
 			if a.BaseURL == "" {
 				return fmt.Errorf("adapter %q needs base_url", name)
