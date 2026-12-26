@@ -1,0 +1,63 @@
+site_name: Sidecar
+site_description: One local API for the AI you already pay for.
+site_url: https://ak11105.github.io/sidecar/
+repo_url: https://github.com/AK11105/sidecar
+repo_name: AK11105/sidecar
+edit_uri: edit/main/docs/
+copyright: MIT licensed. Not made by or affiliated with Anthropic, OpenAI or Google.
+docs_dir: docs
+exclude_docs: |
+  media/*.mp4
+nav:
+  - Home: index.md
+  - Providers: providers.md
+  - API reference: api.md
+  - Configuration: config.md
+  - Troubleshooting: troubleshooting.md
+  - How it works: how-it-works.md
+  - Changelog: changelog.md
+theme:
+  name: material
+  logo: assets/logo.svg
+  favicon: assets/favicon-32.png
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.top
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+extra_css:
+  - assets/extra.css
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/AK11105/sidecar

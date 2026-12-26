@@ -1,4 +1,9 @@
-<h1 align="center">Sidecar</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
+    <img src="docs/assets/wordmark-light.svg" alt="Sidecar" width="320">
+  </picture>
+</p>
 
 <p align="center"><b>One local API for the AI you already pay for.</b><br>
 Point any Anthropic or OpenAI SDK at Sidecar and it answers with your own Claude plan, ChatGPT plan, local models or API keys.</p>
@@ -61,7 +66,7 @@ Setup walks you through each provider, then sends each one a short test request:
 | Gemini | an API key from Google AI Studio |
 | Anything OpenAI-compatible | its base URL and, if it needs one, a key |
 
-More on each in [Providers](docs/PROVIDERS.md).
+More on each in [Providers](docs/providers.md).
 
 ## Use it
 
@@ -205,11 +210,13 @@ Each model answers in parallel, and you get every answer with its time and token
 
 ## Docs
 
-- [Providers](docs/PROVIDERS.md): setting up each one, and the models they offer
-- [API reference](docs/API.md): endpoints, Sidecar options and headers
-- [Configuration](docs/CONFIG.md): every setting, with an [example file](docs/config.example.toml)
-- [Troubleshooting](docs/TROUBLESHOOTING.md): common problems and how to fix them
-- [How it works](docs/HOW-IT-WORKS.md): what happens to a request
+The full documentation lives at **[ak11105.github.io/sidecar](https://ak11105.github.io/sidecar/)**. The same pages are in the `docs` folder:
+
+- [Providers](docs/providers.md): setting up each one, and the models they offer
+- [API reference](docs/api.md): endpoints, Sidecar options and headers
+- [Configuration](docs/config.md): every setting, with an [example file](docs/config.example.toml)
+- [Troubleshooting](docs/troubleshooting.md): common problems and how to fix them
+- [How it works](docs/how-it-works.md): what happens to a request
 - [Changelog](CHANGELOG.md)
 
 ## Contributing

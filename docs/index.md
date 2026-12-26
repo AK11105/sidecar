@@ -1,0 +1,157 @@
+---
+hide:
+  - navigation
+  - toc
+---
+
+<div class="hero" markdown>
+<img class="wordmark" src="assets/wordmark-light.svg#only-light" alt="Sidecar">
+<img class="wordmark" src="assets/wordmark-dark.svg#only-dark" alt="Sidecar">
+<p class="tagline"><b>One local API for the AI you already pay for.</b></p>
+
+Point any Anthropic or OpenAI SDK at Sidecar and it answers with your own Claude plan, ChatGPT plan, local models or API keys.
+
+[Install](#install){ .md-button .md-button--primary } [GitHub](https://github.com/AK11105/sidecar){ .md-button }
+</div>
+
+<div class="demo" markdown>
+![Installing Sidecar, running setup and sending a first request](media/quickstart.gif)
+<br><small>Recorded with stand-ins for the Claude Code CLI and Ollama, so no real plan was used.</small>
+</div>
+
+<div class="grid-features" markdown>
+<div markdown>
+### Use the plans you have
+Claude Code and Codex run through their official CLIs, signed in as you.
+</div>
+<div markdown>
+### Bring everything else
+Ollama, LM Studio, Gemini, OpenAI or any OpenAI-compatible server.
+</div>
+<div markdown>
+### Your SDK, unchanged
+Claude Messages, Chat Completions and Responses, with streaming. Change the base URL.
+</div>
+<div markdown>
+### Any JSON shape
+Send a JSON Schema and get an answer that matches it, checked and retried.
+</div>
+<div markdown>
+### Sessions and cache
+Keep a conversation by name. Reuse answers, only when you ask.
+</div>
+<div markdown>
+### Private by design
+Listens on this computer only, needs a token, never reads your logins.
+</div>
+</div>
+
+## Install
+
+=== "macOS and Linux"
+
+    ```sh
+    curl -fsSL https://raw.githubusercontent.com/AK11105/sidecar/main/install.sh | sh
+    ```
+
+=== "Windows"
+
+    ```powershell
+    irm https://raw.githubusercontent.com/AK11105/sidecar/main/install.ps1 | iex
+    ```
+
+=== "From source"
+
+    ```sh
+    go install github.com/AK11105/sidecar/cmd/sidecar@latest
+    ```
+
+The scripts download the latest [release](https://github.com/AK11105/sidecar/releases), check its checksum and put `sidecar` on your PATH.
+
+## Get started
+
+```sh
+sidecar setup            # finds your CLIs and local servers, and tests each one
+sidecar service install  # start Sidecar now and whenever you log in
+sidecar examples         # code to paste, with your address and token filled in
+```
+
+Setup walks you through each provider. What each one needs is on [Providers](providers.md).
+
+## Send a request
+
+Sidecar runs at `http://127.0.0.1:8788`, and `sidecar token` prints your token.
+
+=== "Anthropic SDK"
+
+    ```python
+    import anthropic
+
+    client = anthropic.Anthropic(base_url="http://127.0.0.1:8788", api_key="sc-...")
+    msg = client.messages.create(
+        model="claude-code/sonnet",
+        max_tokens=1024,
+        messages=[{"role": "user", "content": "Write a haiku about Mondays"}],
+    )
+    print(msg.content[0].text)
+    ```
+
+=== "OpenAI SDK"
+
+    ```python
+    from openai import OpenAI
+
+    client = OpenAI(base_url="http://127.0.0.1:8788/v1", api_key="sc-...")
+    r = client.chat.completions.create(
+        model="codex/default",
+        messages=[{"role": "user", "content": "Write a haiku about Mondays"}],
+    )
+    print(r.choices[0].message.content)
+    ```
+
+=== "curl"
+
+    ```sh
+    curl http://127.0.0.1:8788/v1/messages \
+      -H "x-api-key: $(sidecar token)" -H "content-type: application/json" \
+      -d '{"model":"local/llama3.2","max_tokens":512,"messages":[{"role":"user","content":"Hi"}]}'
+    ```
+
+### Pick a model
+
+| Write | Goes to |
+| --- | --- |
+| `claude-code/sonnet`, `claude-code/opus`, `claude-code/haiku` | Claude Code, on your Claude plan |
+| `codex/default` or `codex/<model>` | Codex, on your ChatGPT plan |
+| `<name>/<model>`, like `local/qwen3` | the provider you named `<name>` in setup |
+| `preset/<name>` | a saved preset |
+| a bare name, like `sonnet` | your default provider |
+
+## Any JSON shape
+
+<div class="demo" markdown>
+![Asking for a JSON Schema and getting back a matching answer](media/schema.gif)
+<br><small>Recorded with a stand-in for the Claude Code CLI.</small>
+</div>
+
+```sh
+curl http://127.0.0.1:8788/sidecar/run -H "x-api-key: $(sidecar token)" -d '{
+  "model": "claude-code/sonnet",
+  "prompt": "Pull the action items out of: send the deck, book the room",
+  "schema": {"type": "array", "items": {"type": "string"}}
+}'
+# ["Send the deck", "Book the room"]
+```
+
+Schemas work on every endpoint, including the OpenAI SDK's `parse()` with a Pydantic model. Details are in the [API reference](api.md).
+
+## Compare models
+
+<div class="demo" markdown>
+![Comparing two models, then checking status and usage](media/compare.gif)
+<br><small>Recorded with stand-ins for the Claude Code CLI and Ollama.</small>
+</div>
+
+## Fair use
+
+Sidecar is for one person using their own accounts on their own computer. It uses only official CLIs, APIs and SDKs, never logs in to a chat website, and never reads a CLI's login. Don't share, pool or resell a plan through it; each provider's terms still apply.
