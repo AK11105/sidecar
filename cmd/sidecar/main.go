@@ -28,6 +28,7 @@ Usage:
   sidecar serve [--listen ADDR] [--allow-remote]   start the gateway
   sidecar setup                                    connect providers
   sidecar doctor [--live]                          check the config and adapters
+  sidecar selftest [--model M]                     run live checks against a running Sidecar
   sidecar token [rotate]                           show or replace the local token
   sidecar cache clear                              delete every saved answer
   sidecar version
@@ -49,6 +50,8 @@ func main() {
 		live := fs.Bool("live", false, "also send one tiny request to each adapter")
 		fs.Parse(os.Args[2:])
 		err = setup.Doctor(os.Stdout, *live)
+	case "selftest":
+		err = selftest(os.Args[2:])
 	case "token":
 		var t string
 		if len(os.Args) > 2 && os.Args[2] == "rotate" {

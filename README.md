@@ -77,6 +77,8 @@ Caching is off unless a request asks for it with `"use_cache": true` (inside `si
 
 Responses carry `x-sidecar-adapter`, `x-sidecar-model`, `x-sidecar-attempts`, `x-sidecar-cache`, `x-sidecar-session`, and `x-sidecar-ignored` (settings a CLI could not honour, such as `temperature`).
 
+To check Sidecar against your real Claude Code login, follow [docs/LIVE-TEST.md](docs/LIVE-TEST.md) and run `sidecar selftest`.
+
 ## Ground rules
 
 - Only official APIs, SDKs and CLIs. Sidecar never logs into a chat website and never uses browser cookies or session tokens.
