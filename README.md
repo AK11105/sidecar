@@ -1,48 +1,128 @@
-# Sidecar
+<h1 align="center">Sidecar</h1>
 
-Sidecar is a small local gateway. It gives your own projects one API in front of the AI plans and models you already have:
+<p align="center"><b>One local API for the AI you already pay for.</b><br>
+Point any Anthropic or OpenAI SDK at Sidecar and it answers with your own Claude plan, ChatGPT plan, local models or API keys.</p>
 
-- **Your plans**, through the providers' official CLIs signed in as you (Claude Code first, Codex next).
-- **Your other models**, through one OpenAI-compatible adapter (Ollama, LM Studio, Gemini's OpenAI-compatible endpoint, OpenAI, and similar).
-- **Any response shape you ask for**: name a JSON Schema and Sidecar returns exactly that, validated and retried.
+<p align="center">
+  <a href="https://github.com/AK11105/sidecar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AK11105/sidecar"></a>
+  <a href="https://github.com/AK11105/sidecar/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/AK11105/sidecar/actions/workflows/test.yml/badge.svg"></a>
+  <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/runs%20on-Windows%20%7C%20macOS%20%7C%20Linux-14213D">
+</p>
 
-It speaks the Claude Messages API first (`POST /v1/messages`) and OpenAI Chat Completions too (`POST /v1/chat/completions`).
+<p align="center"><img src="docs/media/quickstart.gif" alt="Installing Sidecar, running setup and sending a first request" width="760"></p>
+<p align="center"><sub>Recorded with stand-ins for the Claude Code CLI and Ollama, so no real plan was used. <a href="docs/media/quickstart.mp4">Watch as video</a>.</sub></p>
 
-Sidecar is not a hosted service and not a local OpenRouter. Each person runs their own copy on their own computer and connects their own accounts.
+## Why Sidecar
 
-## Status
+- **Use the plans you have.** Sidecar drives the official Claude Code and Codex CLIs, signed in as you, so your projects can use your Claude Pro or Max and ChatGPT Plus or Pro plans.
+- **Bring everything else too.** Ollama, LM Studio, Gemini, OpenAI, or any server that speaks the OpenAI API, behind the same address.
+- **Speak the APIs your code already uses.** Claude Messages, OpenAI Chat Completions and the OpenAI Responses API, streaming included. Change the base URL and you're done.
+- **Get the exact JSON shape you want.** Send a JSON Schema with any request and Sidecar checks the answer against it, asking the model again with the errors until it fits.
+- **Conversations that remember.** Name a session and send only the new message. Sidecar keeps the history.
+- **Answers you can reuse.** Turn on the cache for a request and repeats come back instantly. It's off unless you ask.
+- **Compare models side by side.** One call sends the same prompt to up to four models.
+- **Private by design.** Sidecar listens on this computer only, needs a token, and never reads your logins.
 
-Phase 1 is built; sessions and the opt-in answer cache are the first part of phase 2. See [docs/PLAN.md](docs/PLAN.md) for the design.
+## Install
 
-## Quick start
+**macOS and Linux**
 
 ```sh
-go build -o sidecar ./cmd/sidecar   # or sidecar.exe on Windows
-./sidecar setup                     # connect Claude Code, Ollama, a Gemini key...
-./sidecar serve                     # listens on 127.0.0.1:8788
-./sidecar token                     # the local token your projects send
+curl -fsSL https://raw.githubusercontent.com/AK11105/sidecar/main/install.sh | sh
 ```
 
-Use it from the official SDKs by pointing them at Sidecar:
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/AK11105/sidecar/main/install.ps1 | iex
+```
+
+Both download the latest release, check its checksum and put `sidecar` on your PATH. You can also download a build from [Releases](https://github.com/AK11105/sidecar/releases), or build it yourself with `go install github.com/AK11105/sidecar/cmd/sidecar@latest`.
+
+## Get started
+
+```sh
+sidecar setup            # finds your CLIs and local servers, and tests each one
+sidecar service install  # start Sidecar now and whenever you log in
+sidecar examples         # code to paste, with your address and token filled in
+```
+
+Prefer to run it in a terminal? Use `sidecar serve` instead of `service install`.
+
+Setup walks you through each provider, then sends each one a short test request:
+
+| Provider | What you need first |
+| --- | --- |
+| Claude Code (your Claude plan) | [Claude Code](https://code.claude.com/docs) installed and signed in |
+| Codex (your ChatGPT plan) | the [Codex CLI](https://github.com/openai/codex) installed and signed in with `codex login` |
+| Ollama or LM Studio | the app running on this computer |
+| Gemini | an API key from Google AI Studio |
+| Anything OpenAI-compatible | its base URL and, if it needs one, a key |
+
+More on each in [Providers](docs/PROVIDERS.md).
+
+## Use it
+
+Sidecar runs at `http://127.0.0.1:8788`. Your token is shown by `sidecar token`.
+
+**Anthropic SDK**
 
 ```python
 import anthropic
-client = anthropic.Anthropic(base_url="http://127.0.0.1:8788", api_key="<sidecar token>")
-msg = client.messages.create(model="claude-code/sonnet", max_tokens=1024,
-                             messages=[{"role": "user", "content": "Hello"}])
+
+client = anthropic.Anthropic(base_url="http://127.0.0.1:8788", api_key="sc-...")
+msg = client.messages.create(
+    model="claude-code/sonnet",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": "Write a haiku about Mondays"}],
+)
+print(msg.content[0].text)
 ```
+
+**OpenAI SDK**
 
 ```python
-import openai
-client = openai.OpenAI(base_url="http://127.0.0.1:8788/v1", api_key="<sidecar token>")
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8788/v1", api_key="sc-...")
+r = client.chat.completions.create(
+    model="codex/default",
+    messages=[{"role": "user", "content": "Write a haiku about Mondays"}],
+)
+print(r.choices[0].message.content)
 ```
 
-### Ask for any shape
-
-Add a JSON Schema and Sidecar returns an answer that matches it, retrying with the validation errors when the model misses:
+**curl**
 
 ```sh
-curl http://127.0.0.1:8788/sidecar/run -H "x-api-key: $TOKEN" -d '{
+curl http://127.0.0.1:8788/v1/messages \
+  -H "x-api-key: $(sidecar token)" -H "content-type: application/json" \
+  -d '{"model":"local/llama3.2","max_tokens":512,"messages":[{"role":"user","content":"Hi"}]}'
+```
+
+### Pick a model
+
+| Write | Goes to |
+| --- | --- |
+| `claude-code/sonnet`, `claude-code/opus`, `claude-code/haiku` | Claude Code, on your Claude plan |
+| `codex/default` or `codex/<model>` | Codex, on your ChatGPT plan |
+| `<name>/<model>`, like `local/qwen3` or `gemini/gemini-2.5-flash` | the provider you named `<name>` in setup |
+| `preset/<name>` | a saved preset (below) |
+| a bare name, like `sonnet` | your default provider |
+
+`GET /v1/models` lists everything you've connected.
+
+## Features
+
+### Any JSON shape
+
+<p align="center"><img src="docs/media/schema.gif" alt="Asking for a JSON Schema and getting back a matching answer" width="760"></p>
+<p align="center"><sub>Recorded with a stand-in for the Claude Code CLI. <a href="docs/media/schema.mp4">Watch as video</a>.</sub></p>
+
+Send a JSON Schema and you get back JSON that matches it. If the model misses, Sidecar sends it the validation errors and asks again (twice by default). The simplest way is `/sidecar/run`, which returns just the JSON:
+
+```sh
+curl http://127.0.0.1:8788/sidecar/run -H "x-api-key: $(sidecar token)" -d '{
   "model": "claude-code/sonnet",
   "prompt": "Pull the action items out of: send the deck, book the room",
   "schema": {"type": "array", "items": {"type": "string"}}
@@ -50,38 +130,93 @@ curl http://127.0.0.1:8788/sidecar/run -H "x-api-key: $TOKEN" -d '{
 # ["Send the deck", "Book the room"]
 ```
 
-The same works on `/v1/messages` (a `sidecar.schema` field, or `output_format`) and on `/v1/chat/completions` (`response_format`). Save a prompt, schema and model as a preset and call it as `model: "preset/<name>"`; see [docs/config.example.toml](docs/config.example.toml).
+It works on every endpoint: `output_format` or `sidecar.schema` on `/v1/messages`, `response_format` on Chat Completions, and `text.format` on Responses. The OpenAI SDK's `response_format=MyPydanticModel` works as is.
+
+### Presets
+
+Save a system prompt, schema and model once, then call it by name:
+
+```toml
+[presets.action-items]
+model  = "claude-code/sonnet"
+system = "Pull out the action items from the text you are given."
+schema = '{"type":"object","properties":{"items":{"type":"array","items":{"type":"string"}}},"required":["items"]}'
+```
+
+```python
+client.messages.create(model="preset/action-items", max_tokens=1024,
+                       messages=[{"role": "user", "content": notes}])
+```
 
 ### Sessions
 
-Name a session and send only the new message; Sidecar keeps the history. Claude Code resumes its own saved conversation, so nothing is resent:
+Give a conversation a name and send only the new message. With Claude Code, Sidecar continues Claude Code's own saved conversation, so the history isn't sent again.
 
 ```python
 client.messages.create(model="claude-code/sonnet", max_tokens=1024,
-    messages=[{"role": "user", "content": "And the next step?"}],
-    extra_body={"sidecar": {"session": "planning"}})
+    messages=[{"role": "user", "content": "And what comes after that?"}],
+    extra_body={"sidecar": {"session": "trip-planning"}})
 ```
 
-On `/sidecar/run` it is a top-level `"session"` field, and any endpoint takes an `x-sidecar-session` header. `GET /sidecar/sessions` lists them, and `DELETE /sidecar/sessions/<name>` ends one. A session stays with the adapter it started on.
+`sidecar sessions` lists them, and `sidecar sessions delete trip-planning` ends one.
 
-### Answer cache (opt-in)
+### Answer cache
 
-Caching is off unless a request asks for it with `"use_cache": true` (inside `sidecar` on `/v1/messages` and `/v1/chat/completions`, top-level on `/sidecar/run`, or an `x-sidecar-use-cache: true` header). A repeat of the same model, prompt, schema and settings is then answered from the cache, and the response says `x-sidecar-cache: hit` or `miss`. Session requests are never cached. Saved answers last 7 days by default (`[cache] ttl`); `sidecar cache clear` removes them.
+Add `"use_cache": true` to a request and an identical later request is answered from disk. The response header `x-sidecar-cache` says `hit` or `miss`. Nothing is cached unless you ask. Saved answers last 7 days, and `sidecar cache clear` removes them.
 
-### Model names
+### Compare
 
-- `claude-code/sonnet`, `claude-code/opus`, or any model name Claude Code accepts.
-- `<adapter>/<model>` for an OpenAI-compatible adapter, such as `local/qwen3` or `gemini/gemini-2.5-flash`.
-- `preset/<name>` for a saved preset.
-- A bare name goes to `default_adapter`.
+<p align="center"><img src="docs/media/compare.gif" alt="Comparing two models, then checking status and usage" width="760"></p>
+<p align="center"><sub>Recorded with stand-ins for the Claude Code CLI and Ollama. <a href="docs/media/compare.mp4">Watch as video</a>.</sub></p>
 
-Responses carry `x-sidecar-adapter`, `x-sidecar-model`, `x-sidecar-attempts`, `x-sidecar-cache`, `x-sidecar-session`, and `x-sidecar-ignored` (settings a CLI could not honour, such as `temperature`).
+```sh
+curl http://127.0.0.1:8788/sidecar/compare -H "x-api-key: $(sidecar token)" -d '{
+  "models": ["claude-code/sonnet", "codex/default", "local/qwen3"],
+  "prompt": "Name a good first programming language and say why in one line"
+}'
+```
 
-To check Sidecar against your real Claude Code login, follow [docs/LIVE-TEST.md](docs/LIVE-TEST.md) and run `sidecar selftest`.
+Each model answers in parallel, and you get every answer with its time and token counts. A model that fails doesn't stop the others.
 
-## Ground rules
+### Built for real use
 
-- Only official APIs, SDKs and CLIs. Sidecar never logs into a chat website and never uses browser cookies or session tokens.
-- Sidecar never reads or copies a CLI's login files. Each CLI keeps its own login.
-- It listens on `127.0.0.1` only and needs a local bearer token.
-- One person per install. Plan logins are never shared or pooled.
+- **Fast.** One small Go binary. Claude Code can keep a warm process ready (`warm = 1`), so a request skips the start-up wait.
+- **Handles limits.** When a plan reports a usage limit, Sidecar pauses that provider until it resets and tells you so. Other providers keep working.
+- **Knows what it used.** `sidecar usage` shows requests and tokens per provider.
+- **Checks itself.** `sidecar doctor --live` and `sidecar selftest` test every provider and endpoint and say what to fix.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `sidecar setup` | connect providers; safe to run again |
+| `sidecar serve` | run in this terminal |
+| `sidecar service install` / `restart` / `uninstall` | start at login, restart after a config change, or stop |
+| `sidecar status` | is it running, and is any provider paused? |
+| `sidecar examples` | ready-to-paste code with your token |
+| `sidecar usage --days 7` | requests and tokens per provider |
+| `sidecar sessions` | list or delete saved conversations |
+| `sidecar doctor --live` | check config and providers |
+| `sidecar selftest` | ten end-to-end checks against the running Sidecar |
+| `sidecar token rotate` | make a new token |
+| `sidecar cache clear` | delete saved answers |
+
+## Docs
+
+- [Providers](docs/PROVIDERS.md): setting up each one, and the models they offer
+- [API reference](docs/API.md): endpoints, Sidecar options and headers
+- [Configuration](docs/CONFIG.md): every setting, with an [example file](docs/config.example.toml)
+- [Troubleshooting](docs/TROUBLESHOOTING.md): common problems and how to fix them
+- [How it works](docs/HOW-IT-WORKS.md): what happens to a request
+- [Changelog](CHANGELOG.md)
+
+## Fair use
+
+Sidecar is for one person using their own accounts on their own computer.
+
+- It uses only official CLIs, APIs and SDKs. It never logs in to a chat website and never touches browser cookies.
+- It never reads or copies a CLI's login. Each CLI keeps its own sign-in.
+- It listens on `127.0.0.1` and asks for a token on every request.
+- Don't share, pool or resell a plan through it. Each provider's terms still apply to how you use your plan.
+
+Sidecar isn't made by or affiliated with Anthropic, OpenAI or Google.

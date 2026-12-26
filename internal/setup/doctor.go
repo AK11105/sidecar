@@ -25,7 +25,10 @@ func Doctor(out io.Writer, live bool) error {
 	if !strings.HasPrefix(c.Listen, "127.0.0.1:") && !strings.HasPrefix(c.Listen, "localhost:") && !strings.HasPrefix(c.Listen, "[::1]:") {
 		fmt.Fprintf(out, "warning: listen is %s, which is not localhost\n", c.Listen)
 	}
-	r, err := Build(c)
+	r, cleanup, err := Build(c)
+	if err == nil {
+		defer cleanup()
+	}
 	if err != nil {
 		fmt.Fprintf(out, "adapters: %v\n", err)
 		return err
@@ -45,6 +48,24 @@ func Doctor(out io.Writer, live bool) error {
 				continue
 			}
 			fmt.Fprintf(out, "%s: Claude Code %s\n", name, strings.TrimSpace(string(v)))
+		}
+		if ac.Type == "codex" {
+			bin := ac.Path
+			if bin == "" {
+				bin = "codex"
+			}
+			v, err := exec.Command(bin, "--version").Output()
+			if err != nil {
+				fmt.Fprintf(out, "%s: codex not runnable: %v\n", name, err)
+				failed++
+				continue
+			}
+			fmt.Fprintf(out, "%s: %s\n", name, strings.TrimSpace(string(v)))
+			if err := exec.Command(bin, "login", "status").Run(); err != nil {
+				fmt.Fprintf(out, "%s: Codex is not signed in; run `codex login`\n", name)
+				failed++
+				continue
+			}
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		ms, err := r.Adapter(name).Models(ctx)

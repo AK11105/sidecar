@@ -35,6 +35,7 @@ var Models = []string{"sonnet", "opus", "haiku", "fable"}
 type Adapter struct {
 	name string
 	bin  string
+	warm *warmPools
 }
 
 // New returns an adapter named name that runs the binary bin ("claude" when empty).
@@ -132,6 +133,13 @@ func Ignored(req *core.Request) []string {
 }
 
 func (a *Adapter) Run(ctx context.Context, req *core.Request, emit core.Emit) (*core.Result, error) {
+	if a.warm != nil && len(req.Messages) > 0 {
+		if w := a.warm.take(req); w != nil {
+			if res, ok, err := a.runWarm(ctx, w, req, emit); ok {
+				return res, err
+			}
+		}
+	}
 	res, _, err := a.run(ctx, req, Options{}, emit)
 	return res, err
 }
@@ -223,7 +231,7 @@ func (a *Adapter) run(ctx context.Context, req *core.Request, o Options, emit co
 		if werr != nil && msg == "" {
 			msg = werr.Error()
 		}
-		return nil, "", core.Errorf(http.StatusBadGateway, "api_error", "Claude Code returned no result: %s", msg)
+		return nil, "", explain("Claude Code returned no result: " + msg)
 	}
 	res, err := p.finish()
 	if err != nil {
@@ -312,7 +320,7 @@ func (p *parser) finish() (*core.Result, error) {
 		}
 		if p.rateLimit || strings.Contains(strings.ToLower(msg), "limit") {
 			e := &core.Error{Status: http.StatusTooManyRequests, Type: "rate_limit_error",
-				Message: "Claude Code reports a usage limit: " + msg}
+				Message: "Claude Code reports a usage limit: " + msg + ". Sidecar will pause this provider until the limit resets; other providers keep working."}
 			if p.resetsAt > 0 {
 				if d := time.Until(time.Unix(p.resetsAt, 0)); d > 0 {
 					e.RetryAfter = d
@@ -320,7 +328,7 @@ func (p *parser) finish() (*core.Result, error) {
 			}
 			return nil, e
 		}
-		return nil, core.Errorf(http.StatusBadGateway, "api_error", "Claude Code: %s", msg)
+		return nil, explain("Claude Code: " + msg)
 	}
 	res := &core.Result{StopReason: "end_turn"}
 	switch {
@@ -356,4 +364,15 @@ func (l *limitedWriter) Write(b []byte) (int, error) {
 	l.n -= len(b)
 	_, err := l.w.Write(b)
 	return n, err
+}
+
+// explain turns a Claude Code failure into an error that says how to fix it.
+func explain(msg string) error {
+	low := strings.ToLower(msg)
+	if strings.Contains(low, "not logged in") || strings.Contains(low, "please run /login") ||
+		strings.Contains(low, "invalid api key") || strings.Contains(low, "authentication") || strings.Contains(low, "oauth") {
+		return &core.Error{Status: http.StatusBadGateway, Type: "authentication_error",
+			Message: "Claude Code isn't signed in. Run `claude` once and sign in with your Claude account, then try again. (" + msg + ")"}
+	}
+	return core.Errorf(http.StatusBadGateway, "api_error", "%s", msg)
 }

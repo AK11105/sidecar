@@ -1,0 +1,40 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting this. Please leave out your Sidecar token and any API keys.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: The request and the error
+      description: The request you sent (or the command you ran) and the full error message.
+      render: shell
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `sidecar version` and `sidecar doctor`
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      multiple: true
+      options: [Claude Code, Codex, Ollama or LM Studio, Gemini, Other OpenAI-compatible, Not provider-specific]

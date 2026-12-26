@@ -88,3 +88,11 @@ func TestRateLimit(t *testing.T) {
 		t.Fatalf("got %#v", err)
 	}
 }
+
+func TestUnreachableSaysWhatToDo(t *testing.T) {
+	a := New("local", "http://127.0.0.1:1/v1", "", nil)
+	_, err := a.Run(context.Background(), &core.Request{Messages: []core.Message{{Role: "user", Content: []core.Block{{Type: "text", Text: "hi"}}}}}, nil)
+	if err == nil || !strings.Contains(err.Error(), "start it and try again") {
+		t.Fatalf("got %v", err)
+	}
+}

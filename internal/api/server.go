@@ -47,7 +47,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/messages", s.handleMessages)
 	mux.HandleFunc("POST /v1/chat/completions", s.handleChat)
 	mux.HandleFunc("GET /v1/models", s.handleModels)
+	mux.HandleFunc("POST /v1/responses", s.handleResponses)
 	mux.HandleFunc("POST /sidecar/run", s.handleRun)
+	mux.HandleFunc("POST /sidecar/compare", s.handleCompare)
+	mux.HandleFunc("GET /sidecar/status", s.handleStatus)
 	mux.HandleFunc("GET /sidecar/sessions", s.handleSessionList)
 	mux.HandleFunc("GET /sidecar/sessions/{name}", s.handleSessionGet)
 	mux.HandleFunc("DELETE /sidecar/sessions/{name}", s.handleSessionDelete)
@@ -271,7 +274,7 @@ func writeErr(w http.ResponseWriter, r *http.Request, err error) {
 	if e.RetryAfter > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(e.RetryAfter.Seconds()+0.999)))
 	}
-	if strings.HasPrefix(r.URL.Path, "/v1/chat/") {
+	if strings.HasPrefix(r.URL.Path, "/v1/chat/") || strings.HasPrefix(r.URL.Path, "/v1/responses") {
 		writeJSON(w, e.Status, map[string]any{"error": map[string]any{"message": e.Message, "type": e.Type, "code": e.Type}})
 		return
 	}
