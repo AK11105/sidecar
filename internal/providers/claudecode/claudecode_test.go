@@ -132,3 +132,37 @@ func TestPromptTranscript(t *testing.T) {
 		}
 	}
 }
+
+func TestRunResume(t *testing.T) {
+	out := `{"type":"result","subtype":"success","is_error":false,"result":"again","session_id":"abc-123","usage":{"input_tokens":1,"output_tokens":1}}` + "\n"
+	bin, argsFile, stdinFile := fakeClaude(t, out)
+	work := t.TempDir()
+	a := New("cc", bin)
+	msgs := []core.Message{core.TextMessage("user", "q1"), core.TextMessage("assistant", "bad"), core.TextMessage("user", "q2")}
+
+	_, id, err := a.RunResume(context.Background(), &core.Request{Messages: msgs[:1]}, "", work, nil)
+	if err != nil || id != "abc-123" {
+		t.Fatalf("first run: id %q, %v", id, err)
+	}
+	args, _ := os.ReadFile(argsFile)
+	if strings.Contains(string(args), "--no-session-persistence") || strings.Contains(string(args), "--resume") {
+		t.Errorf("first session run args: %s", args)
+	}
+
+	_, _, err = a.RunResume(context.Background(), &core.Request{Messages: msgs}, id, work, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	args, _ = os.ReadFile(argsFile)
+	lines := strings.Split(strings.TrimSpace(string(args)), "\n")
+	if !slices.Contains(lines, "--resume") || !slices.Contains(lines, "abc-123") {
+		t.Errorf("resume args: %v", lines)
+	}
+	if real, _ := filepath.EvalSymlinks(work); lines[len(lines)-1] != real && lines[len(lines)-1] != work {
+		t.Errorf("ran in %q, want the session folder %q", lines[len(lines)-1], work)
+	}
+	stdin, _ := os.ReadFile(stdinFile)
+	if string(stdin) != "q2" {
+		t.Errorf("resumed run should send only the new turn, sent %q", stdin)
+	}
+}

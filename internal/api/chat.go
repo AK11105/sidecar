@@ -77,7 +77,6 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, r, core.Errorf(http.StatusBadRequest, "invalid_request_error", "messages has no user message"))
 		return
 	}
-	retries := -1
 	if rf := body.ResponseFormat; rf != nil {
 		switch rf.Type {
 		case "json_schema":
@@ -88,16 +87,9 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 			req.Schema = json.RawMessage(`{"type":"object"}`)
 		}
 	}
-	if body.Sidecar != nil {
-		if len(body.Sidecar.Schema) > 0 {
-			req.Schema = body.Sidecar.Schema
-		}
-		if body.Sidecar.Retries != nil {
-			retries = *body.Sidecar.Retries
-		}
-	}
-
-	c := &call{endpoint: "chat", model: body.Model, req: req, retries: retries}
+	c := &call{endpoint: "chat", model: body.Model, req: req, retries: -1}
+	body.Sidecar.apply(c)
+	headerOptions(r, c)
 	id := newID("chatcmpl-")
 	created := time.Now().Unix()
 	var stream *sse

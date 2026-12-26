@@ -19,6 +19,8 @@ type Entry struct {
 	InputTokens  int       `json:"input_tokens,omitempty"`
 	OutputTokens int       `json:"output_tokens,omitempty"`
 	Attempts     int       `json:"attempts,omitempty"`
+	Cache        string    `json:"cache,omitempty"`
+	Session      string    `json:"session,omitempty"`
 	Millis       int64     `json:"ms"`
 	Status       int       `json:"status"`
 	Error        string    `json:"error,omitempty"`

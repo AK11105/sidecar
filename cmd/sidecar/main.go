@@ -15,7 +15,9 @@ import (
 	"time"
 
 	"github.com/AK11105/sidecar/internal/api"
+	"github.com/AK11105/sidecar/internal/cache"
 	"github.com/AK11105/sidecar/internal/config"
+	"github.com/AK11105/sidecar/internal/session"
 	"github.com/AK11105/sidecar/internal/setup"
 	"github.com/AK11105/sidecar/internal/usage"
 )
@@ -27,6 +29,7 @@ Usage:
   sidecar setup                                    connect providers
   sidecar doctor [--live]                          check the config and adapters
   sidecar token [rotate]                           show or replace the local token
+  sidecar cache clear                              delete every saved answer
   sidecar version
 `
 
@@ -55,6 +58,17 @@ func main() {
 		}
 		if err == nil {
 			fmt.Println(t)
+		}
+	case "cache":
+		if len(os.Args) < 3 || os.Args[2] != "clear" {
+			fmt.Fprint(os.Stderr, usageText)
+			os.Exit(2)
+		}
+		var dir string
+		if dir, err = config.Dir(); err == nil {
+			if err = cache.Open(dir, 0).Clear(); err == nil {
+				fmt.Println("cache cleared")
+			}
 		}
 	case "version":
 		fmt.Println("sidecar", api.Version)
@@ -110,7 +124,12 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
-	srv := &api.Server{Router: r, Token: tok, Usage: usage.Open(dir), AllowAnyHost: !local}
+	ttl, err := c.CacheTTL()
+	if err != nil {
+		return err
+	}
+	srv := &api.Server{Router: r, Token: tok, Usage: usage.Open(dir), AllowAnyHost: !local,
+		Sessions: session.Open(dir), Cache: cache.Open(dir, ttl)}
 	hs := &http.Server{Addr: c.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

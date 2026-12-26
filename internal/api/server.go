@@ -15,10 +15,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/AK11105/sidecar/internal/cache"
 	"github.com/AK11105/sidecar/internal/config"
 	"github.com/AK11105/sidecar/internal/core"
 	"github.com/AK11105/sidecar/internal/router"
 	"github.com/AK11105/sidecar/internal/schema"
+	"github.com/AK11105/sidecar/internal/session"
 	"github.com/AK11105/sidecar/internal/usage"
 )
 
@@ -30,6 +32,10 @@ type Server struct {
 	Router *router.Router
 	Token  string
 	Usage  *usage.Log
+	// Sessions keeps named conversations; nil turns sessions off.
+	Sessions *session.Store
+	// Cache saves answers for requests that set use_cache; nil turns it off.
+	Cache *cache.Store
 	// AllowAnyHost turns off the Host check, for when Sidecar is bound to
 	// another address on purpose.
 	AllowAnyHost bool
@@ -42,6 +48,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/chat/completions", s.handleChat)
 	mux.HandleFunc("GET /v1/models", s.handleModels)
 	mux.HandleFunc("POST /sidecar/run", s.handleRun)
+	mux.HandleFunc("GET /sidecar/sessions", s.handleSessionList)
+	mux.HandleFunc("GET /sidecar/sessions/{name}", s.handleSessionGet)
+	mux.HandleFunc("DELETE /sidecar/sessions/{name}", s.handleSessionDelete)
 	mux.HandleFunc("GET /sidecar/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "version": Version})
 	})
@@ -93,6 +102,8 @@ type call struct {
 	req      *core.Request
 	retries  int // -1: default
 	emit     core.Emit
+	session  string // keep the conversation under this name
+	useCache bool   // answer from, and save to, the cache
 }
 
 type outcome struct {
@@ -101,41 +112,114 @@ type outcome struct {
 	result   *core.Result
 	json     json.RawMessage // set when a schema was enforced
 	attempts int
+	cache    string // "hit", "miss", "skipped" or empty when not asked
+	session  string
 }
 
-// run resolves the model and runs the call, enforcing a schema when one is set.
+// run resolves the model and runs the call: from the cache when asked and
+// possible, inside a session when one is named, and enforcing a schema when
+// one is set.
 func (s *Server) run(ctx context.Context, c *call) (*outcome, error) {
 	t, err := s.Router.Resolve(c.model)
 	if err != nil {
 		return nil, err
 	}
 	t.Apply(c.req)
-	o := &outcome{adapter: t.Adapter.Name(), model: c.model, attempts: 1}
-	if len(c.req.Schema) > 0 {
-		retries := c.retries
-		if retries < 0 && t.Preset != nil {
-			retries = t.Preset.Retries
+	o := &outcome{adapter: t.Adapter.Name(), model: c.model, attempts: 1, session: c.session}
+	retries := c.retries
+	if retries < 0 && t.Preset != nil {
+		retries = t.Preset.Retries
+	}
+
+	if c.session != "" {
+		if c.useCache {
+			o.cache = "skipped" // a session's answers depend on its history
 		}
-		res, err := schema.Enforce(ctx, t.Adapter, c.req, retries)
+		return o, s.runSession(ctx, c, t.Adapter, retries, o)
+	}
+
+	var key string
+	if c.useCache && s.Cache != nil {
+		key = cache.Key(t.Adapter.Name(), c.req)
+		if e, ok := s.Cache.Get(key); ok {
+			o.cache, o.attempts = "hit", 0
+			o.result = &core.Result{Text: e.Text, StopReason: e.StopReason, Usage: e.Usage}
+			o.json = e.JSON
+			return o, nil
+		}
+		o.cache = "miss"
+	}
+	if err := s.execute(ctx, c, t.Adapter, retries, o); err != nil {
+		return o, err
+	}
+	if key != "" {
+		s.Cache.Put(key, &cache.Entry{Text: o.result.Text, JSON: o.json, StopReason: o.result.StopReason, Usage: o.result.Usage})
+	}
+	return o, nil
+}
+
+// execute runs the request once, or through the schema check when a schema is set.
+func (s *Server) execute(ctx context.Context, c *call, a core.Adapter, retries int, o *outcome) error {
+	if len(c.req.Schema) > 0 {
+		res, err := schema.Enforce(ctx, a, c.req, retries)
 		if err != nil {
-			return o, err
+			return err
 		}
 		o.result, o.json, o.attempts = res.Result, res.JSON, res.Attempts
 		o.result.Text = string(res.JSON)
-		return o, nil
+		return nil
 	}
-	res, err := t.Adapter.Run(ctx, c.req, c.emit)
+	res, err := a.Run(ctx, c.req, c.emit)
 	if err != nil {
-		return o, err
+		return err
 	}
 	o.result = res
-	return o, nil
+	return nil
+}
+
+// runSession runs the call inside a named session: the request's messages
+// are the new turns, and the answer is added to the saved history.
+func (s *Server) runSession(ctx context.Context, c *call, a core.Adapter, retries int, o *outcome) error {
+	if s.Sessions == nil {
+		return core.Errorf(http.StatusBadRequest, "invalid_request_error", "sessions are not turned on")
+	}
+	if !session.ValidName(c.session) {
+		return core.Errorf(http.StatusBadRequest, "invalid_request_error",
+			"session name %q must be 1 to 64 letters, digits, - or _", c.session)
+	}
+	unlock := s.Sessions.Lock(c.session)
+	defer unlock()
+	sess, ok, err := s.Sessions.Load(c.session)
+	if err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	if !ok {
+		sess = &session.Session{Name: c.session, Adapter: a.Name(), Model: c.model, Created: now}
+	} else if sess.Adapter != a.Name() {
+		return core.Errorf(http.StatusConflict, "invalid_request_error",
+			"session %q belongs to adapter %q; start a new session to use %q", c.session, sess.Adapter, a.Name())
+	}
+	work, err := s.Sessions.WorkDir(c.session)
+	if err != nil {
+		return err
+	}
+	newTurns := append([]core.Message(nil), c.req.Messages...)
+	sa := &session.Adapter{Inner: a, Session: sess, WorkDir: work}
+	if err := s.execute(ctx, c, sa, retries, o); err != nil {
+		return err // the saved session stays as it was
+	}
+	sess.History = append(sess.History, newTurns...)
+	sess.History = append(sess.History, core.TextMessage("assistant", o.result.Text))
+	sess.Model = c.model
+	sess.Updated = now
+	return s.Sessions.Save(sess)
 }
 
 func (s *Server) log(endpoint string, start time.Time, o *outcome, status int, err error) {
 	e := usage.Entry{Time: start.UTC(), Endpoint: endpoint, Millis: time.Since(start).Milliseconds(), Status: status}
 	if o != nil {
-		e.Adapter, e.Model, e.Attempts = o.adapter, o.model, o.attempts
+		e.Adapter, e.Model, e.Attempts, e.Cache, e.Session = o.adapter, o.model, o.attempts, o.cache, o.session
 		if o.result != nil {
 			e.InputTokens, e.OutputTokens = o.result.Usage.InputTokens, o.result.Usage.OutputTokens
 		}
@@ -154,6 +238,12 @@ func setSidecarHeaders(w http.ResponseWriter, o *outcome) {
 	w.Header().Set("x-sidecar-model", o.model)
 	if o.attempts > 0 {
 		w.Header().Set("x-sidecar-attempts", strconv.Itoa(o.attempts))
+	}
+	if o.cache != "" {
+		w.Header().Set("x-sidecar-cache", o.cache)
+	}
+	if o.session != "" {
+		w.Header().Set("x-sidecar-session", o.session)
 	}
 	if o.result != nil && len(o.result.Ignored) > 0 {
 		w.Header().Set("x-sidecar-ignored", strings.Join(o.result.Ignored, ","))
@@ -235,5 +325,17 @@ func (s *sse) raw(data string) {
 	s.w.Write([]byte("data: " + data + "\n\n"))
 	if s.f != nil {
 		s.f.Flush()
+	}
+}
+
+// headerOptions lets clients that can't add body fields set Sidecar options
+// with x-sidecar-session and x-sidecar-use-cache headers. Body fields win.
+func headerOptions(r *http.Request, c *call) {
+	if c.session == "" {
+		c.session = strings.TrimSpace(r.Header.Get("x-sidecar-session"))
+	}
+	if !c.useCache {
+		v := strings.ToLower(strings.TrimSpace(r.Header.Get("x-sidecar-use-cache")))
+		c.useCache = v == "true" || v == "1" || v == "yes"
 	}
 }
