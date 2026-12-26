@@ -1,20 +1,30 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
-    <img src="docs/assets/wordmark-light.svg" alt="Sidecar" width="320">
+    <img src="docs/assets/wordmark-light.svg" alt="Sidecar" width="260">
   </picture>
 </p>
 
-<p align="center"><b>One local API for the AI you already pay for.</b><br>
-Point any Anthropic or OpenAI SDK at Sidecar and it answers with your own Claude plan, ChatGPT plan, local models or API keys.</p>
+<h3 align="center">One local API for the AI you already pay for.</h3>
+
+<p align="center">Your Claude and ChatGPT plans, local models and API keys,<br>behind the Anthropic and OpenAI SDKs you already use.</p>
 
 <p align="center">
-  <a href="https://github.com/AK11105/sidecar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AK11105/sidecar"></a>
-  <a href="https://github.com/AK11105/sidecar/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/AK11105/sidecar/actions/workflows/test.yml/badge.svg"></a>
-  <a href="https://goreportcard.com/report/github.com/AK11105/sidecar"><img alt="Go Report Card" src="https://goreportcard.com/badge/github.com/AK11105/sidecar"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/AK11105/sidecar"></a>
-  <img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/runs%20on-Windows%20%7C%20macOS%20%7C%20Linux-14213D">
+  <a href="https://github.com/AK11105/sidecar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AK11105/sidecar?style=flat-square&color=C2410C&label=release"></a>
+  <a href="https://github.com/AK11105/sidecar/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/AK11105/sidecar/test.yml?branch=main&style=flat-square&label=tests"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/AK11105/sidecar?style=flat-square&color=14213D"></a>
+  <img alt="Windows, macOS and Linux" src="https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-14213D?style=flat-square">
 </p>
+
+<p align="center">
+  <a href="https://ak11105.github.io/sidecar/"><b>Documentation</b></a> &nbsp;·&nbsp;
+  <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
+  <a href="#get-started"><b>Quick start</b></a> &nbsp;·&nbsp;
+  <a href="docs/media/quickstart.mp4"><b>Demo video</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/AK11105/sidecar/releases/latest"><b>Releases</b></a>
+</p>
+
+<br>
 
 <p align="center"><img src="docs/media/quickstart.gif" alt="Installing Sidecar, running setup and sending a first request" width="760"></p>
 <p align="center"><sub>Recorded with stand-ins for the Claude Code CLI and Ollama, so no real plan was used. <a href="docs/media/quickstart.mp4">Watch as video</a>.</sub></p>
