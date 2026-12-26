@@ -5,9 +5,9 @@
   </picture>
 </p>
 
-<h3 align="center">One local API for the AI you already pay for.</h3>
+<h3 align="center">Already paying for Claude Pro or ChatGPT Plus?<br>Use it in your own code.</h3>
 
-<p align="center">Your Claude and ChatGPT plans, local models and API keys,<br>behind the Anthropic and OpenAI SDKs you already use.</p>
+<p align="center">Sidecar turns the AI plans you already pay for into a local API,<br>so your projects don't need a separate API bill.</p>
 
 <p align="center">
   <a href="https://github.com/AK11105/sidecar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AK11105/sidecar?style=flat-square&color=C2410C&label=release"></a>
@@ -31,10 +31,22 @@
 
 ## Why Sidecar
 
-- **Use the plans you have.** Sidecar drives the official Claude Code and Codex CLIs, signed in as you, so your projects can use your Claude Pro or Max and ChatGPT Plus or Pro plans.
-- **Bring everything else too.** Ollama, LM Studio, Gemini, OpenAI, or any server that speaks the OpenAI API, behind the same address.
-- **Speak the APIs your code already uses.** Claude Messages, OpenAI Chat Completions and the OpenAI Responses API, streaming included. Change the base URL and you're done.
-- **Get the exact JSON shape you want.** Send a JSON Schema with any request and Sidecar checks the answer against it, asking the model again with the errors until it fits.
+You pay for Claude Pro or Max every month. Maybe ChatGPT Plus too. Then you build a script, a bot or a side project, and the API asks for its own key and its own bill, for the same models you already pay for.
+
+Sidecar closes that gap. It runs on your computer and puts one standard API in front of the plans you already have, so the Anthropic and OpenAI SDKs work with them unchanged. Point your code at `http://127.0.0.1:8788` instead of the paid API, and your plan answers.
+
+**What to know**
+
+- It works through each provider's official CLI, Claude Code and Codex, signed in as you. Nothing is scraped and no logins are copied.
+- Requests count against your plan's usage limits, the same as using the CLI yourself. When you hit a limit, Sidecar tells you and waits for the reset.
+- It's for you, on your own computer. Don't share, pool or resell a plan through it; each provider's terms still apply.
+
+## What you get
+
+- **Your plans as an API.** Claude Pro or Max through Claude Code, and ChatGPT Plus or Pro through Codex.
+- **Everything else too.** Ollama, LM Studio, Gemini, OpenAI, or any server that speaks the OpenAI API, behind the same address.
+- **The APIs your code already uses.** Claude Messages, OpenAI Chat Completions and the OpenAI Responses API, streaming included. Change the base URL and you're done.
+- **The exact JSON shape you want.** Send a JSON Schema with any request and Sidecar checks the answer against it, asking the model again with the errors until it fits.
 - **Conversations that remember.** Name a session and send only the new message. Sidecar keeps the history.
 - **Answers you can reuse.** Turn on the cache for a request and repeats come back instantly. It's off unless you ask.
 - **Compare models side by side.** One call sends the same prompt to up to four models.
