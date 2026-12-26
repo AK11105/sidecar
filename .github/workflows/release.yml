@@ -2,6 +2,8 @@ name: release
 on:
   push:
     tags: ["v*"]
+concurrency:
+  group: release-${{ github.ref }}
 permissions:
   contents: write
 jobs:
@@ -19,4 +21,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes="$(awk -v v="## ${GITHUB_REF_NAME#v}" '$0 ~ "^## " {p = index($0, v) == 1} p' CHANGELOG.md)"
-          gh release create "$GITHUB_REF_NAME" dist/* --title "Sidecar $GITHUB_REF_NAME" --notes "$notes"
+          # Works whether the tag was pushed or made with "Draft a new release" on GitHub.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "Sidecar $GITHUB_REF_NAME" --notes "$notes" --draft=false
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "Sidecar $GITHUB_REF_NAME" --notes "$notes"
+          fi
