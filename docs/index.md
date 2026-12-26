@@ -7,9 +7,9 @@ hide:
 <div class="hero" markdown>
 <img class="wordmark" src="assets/wordmark-light.svg#only-light" alt="Sidecar">
 <img class="wordmark" src="assets/wordmark-dark.svg#only-dark" alt="Sidecar">
-<p class="tagline"><b>One local API for the AI you already pay for.</b></p>
+<p class="tagline"><b>Already paying for Claude Pro or ChatGPT Plus? Use it in your own code.</b></p>
 
-Point any Anthropic or OpenAI SDK at Sidecar and it answers with your own Claude plan, ChatGPT plan, local models or API keys.
+Sidecar turns the AI plans you already pay for into a local API, so your projects don't need a separate API bill.
 
 [Install](#install){ .md-button .md-button--primary } [GitHub](https://github.com/AK11105/sidecar){ .md-button }
 </div>
@@ -18,6 +18,19 @@ Point any Anthropic or OpenAI SDK at Sidecar and it answers with your own Claude
 ![Installing Sidecar, running setup and sending a first request](media/quickstart.gif)
 <br><small>Recorded with stand-ins for the Claude Code CLI and Ollama, so no real plan was used.</small>
 </div>
+
+## Why Sidecar
+
+You pay for Claude Pro or Max every month. Maybe ChatGPT Plus too. Then you build a script, a bot or a side project, and the API asks for its own key and its own bill, for the same models you already pay for.
+
+Sidecar closes that gap. It runs on your computer and puts one standard API in front of the plans you already have, so the Anthropic and OpenAI SDKs work with them unchanged. Point your code at `http://127.0.0.1:8788` instead of the paid API, and your plan answers.
+
+!!! note "What to know"
+    - It works through each provider's official CLI, Claude Code and Codex, signed in as you. Nothing is scraped and no logins are copied.
+    - Requests count against your plan's usage limits, the same as using the CLI yourself.
+    - It's for you, on your own computer. Don't share, pool or resell a plan through it; each provider's terms still apply.
+
+## What you get
 
 <div class="grid-features" markdown>
 <div markdown>

@@ -1,5 +1,5 @@
 site_name: Sidecar
-site_description: One local API for the AI you already pay for.
+site_description: Already paying for Claude Pro or ChatGPT Plus? Sidecar turns those plans into a local API for your own code.
 site_url: https://ak11105.github.io/sidecar/
 repo_url: https://github.com/AK11105/sidecar
 repo_name: AK11105/sidecar
