@@ -37,3 +37,9 @@ New providers must use an official CLI, API or SDK. Pull requests that read logi
 - Keep each one to one change, with tests.
 - Run `gofmt`, `go vet` and `go test ./...` first.
 - Add a line to the top of `CHANGELOG.md` if users will notice the change.
+
+## Releasing
+
+1. Move the changes under a new version heading at the top of `CHANGELOG.md`, like `## 0.2.0 - 2027-01-15`, and merge that to `main`.
+2. Tag it: `git tag v0.2.0 && git push origin v0.2.0`, or use **Draft a new release** on GitHub and create the tag there.
+3. The release workflow tests, builds all six platforms, and attaches the archives, `checksums.txt` and the install scripts to the release, with the changelog section as its notes.
