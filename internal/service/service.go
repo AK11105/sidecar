@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -41,7 +42,7 @@ func Build(goos, exe, logFile, home, pathEnv string) Plan {
 			{"schtasks", "/Run", "/TN", Name},
 		}}
 	case "darwin":
-		file := filepath.Join(home, "Library", "LaunchAgents", Label+".plist")
+		file := path.Join(home, "Library", "LaunchAgents", Label+".plist")
 		content := `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -61,7 +62,7 @@ func Build(goos, exe, logFile, home, pathEnv string) Plan {
 			{"launchctl", "load", "-w", file},
 		}}
 	default:
-		file := filepath.Join(home, ".config", "systemd", "user", Name+".service")
+		file := path.Join(home, ".config", "systemd", "user", Name+".service")
 		content := `[Unit]
 Description=Sidecar local AI gateway
 
