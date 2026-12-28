@@ -20,14 +20,14 @@
   <a href="https://ak11105.github.io/sidecar/"><b>Documentation</b></a> &nbsp;·&nbsp;
   <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
   <a href="#get-started"><b>Quick start</b></a> &nbsp;·&nbsp;
-  <a href="docs/media/quickstart.mp4"><b>Demo video</b></a> &nbsp;·&nbsp;
+  <a href="docs/media/sidecar-ad.mp4"><b>Watch the film</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/AK11105/sidecar/releases/latest"><b>Releases</b></a>
 </p>
 
 <br>
 
-<p align="center"><img src="docs/media/quickstart.gif" alt="Installing Sidecar, running setup and sending a first request" width="760"></p>
-<p align="center"><sub>Recorded with stand-ins for the Claude Code CLI and Ollama, so no real plan was used. <a href="docs/media/quickstart.mp4">Watch as video</a>.</sub></p>
+<p align="center"><a href="docs/media/sidecar-ad.mp4"><img src="docs/media/sidecar-ad.gif" alt="You already pay for Claude and ChatGPT. Then you build something, and the API sends a second bill for the same models. Sidecar points your code at the plan you already have." width="760"></a></p>
+<p align="center"><sub>35 seconds, no sound needed. <a href="docs/media/sidecar-ad.mp4">Watch in full quality</a>.</sub></p>
 
 ## Why Sidecar
 
@@ -86,6 +86,9 @@ sidecar setup            # finds your CLIs and local servers, and tests each one
 sidecar start            # run in the background (or `sidecar serve` to stay in this terminal)
 sidecar examples         # code to paste, with your address and token filled in
 ```
+
+<p align="center"><img src="docs/media/quickstart.gif" alt="Installing Sidecar, running setup and sending a first request" width="680"></p>
+<p align="center"><sub>Install and setup in the terminal, recorded with stand-ins for the Claude Code CLI and Ollama, so no real plan was used. <a href="docs/media/quickstart.mp4">Watch as video</a>.</sub></p>
 
 Setup walks you through each provider, then sends each one a short test request:
 

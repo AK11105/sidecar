@@ -15,8 +15,8 @@ Sidecar turns the AI plans you already pay for into a local API, so your project
 </div>
 
 <div class="demo" markdown>
-![Installing Sidecar, running setup and sending a first request](media/quickstart.gif)
-<br><small>Recorded with stand-ins for the Claude Code CLI and Ollama, so no real plan was used.</small>
+<video src="media/sidecar-ad.mp4" poster="media/sidecar-ad-poster.png" autoplay muted loop playsinline controls style="width:100%;border-radius:10px"></video>
+<br><small>35 seconds, no sound needed.</small>
 </div>
 
 ## Why Sidecar
@@ -98,6 +98,11 @@ sidecar examples         # code to paste, with your address and token filled in
 ```
 
 What each provider needs is on [Providers](providers.md).
+
+<div class="demo" markdown>
+![Installing Sidecar, running setup and sending a first request](media/quickstart.gif)
+<br><small>Install and setup in the terminal, recorded with stand-ins for the Claude Code CLI and Ollama, so no real plan was used.</small>
+</div>
 
 ## Send a request
 
