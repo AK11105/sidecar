@@ -12,6 +12,7 @@ exclude_docs: |
   media/compare.mp4
 nav:
   - Home: index.md
+  - Install: install.md
   - The app: app.md
   - Providers: providers.md
   - API reference: api.md

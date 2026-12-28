@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/AK11105/sidecar/internal/selfpath"
 	"io"
 	"log"
 	"net"
@@ -535,12 +536,9 @@ func shortcutCmd(args []string) error {
 		fmt.Println("Removed Sidecar from your apps.")
 		return nil
 	}
-	exe, err := os.Executable()
+	exe, err := selfpath.Exe()
 	if err != nil {
 		return err
-	}
-	if p, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = p
 	}
 	where, err := shortcut.Install(exe)
 	if err != nil {

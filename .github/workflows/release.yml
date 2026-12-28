@@ -15,7 +15,17 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test ./...
+      - run: scripts/install-packaging-tools.sh
       - run: scripts/build-release.sh "${GITHUB_REF_NAME}"
+      - name: Build the installers
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: scripts/build-installers.sh "${GITHUB_REF_NAME}"
+      - name: Write the winget manifests
+        run: |
+          python3 scripts/package-managers.py "${GITHUB_REF_NAME}" dist/checksums.txt
+          (cd dist && zip -qr winget-manifests.zip winget && rm -rf winget)
+          git checkout -- Formula bucket
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,3 +41,16 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" dist/* --title "Sidecar $GITHUB_REF_NAME" --notes "$notes"
           fi
+      # This repo is also a Homebrew tap and a Scoop bucket. Point them at the
+      # new release, unless it's a pre-release like v1.0.0-rc1.
+      - name: Update Homebrew and Scoop
+        if: ${{ !contains(github.ref_name, '-') }}
+        continue-on-error: true
+        run: |
+          git fetch origin main
+          git checkout -B update-packages origin/main
+          python3 scripts/package-managers.py "${GITHUB_REF_NAME}" dist/checksums.txt
+          if git diff --quiet -- Formula bucket; then exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Point Homebrew and Scoop at ${GITHUB_REF_NAME}" -- Formula bucket
+          git push origin HEAD:main

@@ -1,0 +1,4 @@
+#!/bin/zsh -l
+# Opens the Sidecar app in your browser, starting Sidecar in the background if
+# it isn't running. A login shell, so Sidecar finds claude and codex on your PATH.
+exec "${0:A:h}/../Resources/bin/sidecar" app

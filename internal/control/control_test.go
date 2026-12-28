@@ -12,6 +12,7 @@ import (
 	"github.com/AK11105/sidecar/internal/api"
 	"github.com/AK11105/sidecar/internal/app"
 	"github.com/AK11105/sidecar/internal/config"
+	"github.com/AK11105/sidecar/internal/prereq"
 	"github.com/AK11105/sidecar/internal/setup"
 	"github.com/zalando/go-keyring"
 )
@@ -237,3 +238,33 @@ func TestAdminNeedsToken(t *testing.T) {
 }
 
 func mustJSON(v any) string { b, _ := json.Marshal(v); return string(b) }
+
+func TestToolActionsOpenTheOfficialCommands(t *testing.T) {
+	rg := newRig(t, false)
+	var got []string
+	oi, osi := openInstall, openSignIn
+	t.Cleanup(func() { openInstall, openSignIn = oi, osi })
+	openInstall = func(tl prereq.Tool) error { got = append(got, "install "+tl.Name); return nil }
+	openSignIn = func(tl prereq.Tool, _ string) error {
+		got = append(got, "signin "+tl.Name)
+		return prereq.ErrNoTerminal
+	}
+
+	code, v := rg.do(t, "POST", "/sidecar/admin/tools/claude/install", "")
+	if code != 200 || v["opened"] != true || !strings.Contains(v["command"].(string), "claude.ai/install") {
+		t.Fatalf("install: %d %v", code, v)
+	}
+	code, v = rg.do(t, "POST", "/sidecar/admin/tools/codex/signin", "")
+	if code != 200 || v["opened"] != false || v["command"] != "codex login" {
+		t.Fatalf("signin without a terminal should hand back the command: %d %v", code, v)
+	}
+	if code, _ := rg.do(t, "POST", "/sidecar/admin/tools/rm/install", ""); code != 404 {
+		t.Fatalf("unknown tool: %d", code)
+	}
+	if code, _ := rg.do(t, "POST", "/sidecar/admin/tools/claude/uninstall", ""); code != 404 {
+		t.Fatalf("unknown action: %d", code)
+	}
+	if strings.Join(got, ",") != "install claude,signin codex" {
+		t.Fatalf("calls: %v", got)
+	}
+}

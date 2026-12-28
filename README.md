@@ -55,19 +55,26 @@ Sidecar closes that gap. It runs on your computer and puts one standard API in f
 
 ## Install
 
-**macOS and Linux**
+| Your computer | Download |
+| --- | --- |
+| Windows | [Setup for Windows](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-Setup-windows-amd64.exe) |
+| Mac (Apple silicon) | [Sidecar for Mac](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-macos-arm64.dmg) · [Intel Mac](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-macos-amd64.dmg) |
+| Linux | [AppImage](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-linux-x86_64.AppImage) · [.deb](https://github.com/AK11105/sidecar/releases/latest/download/sidecar_linux_amd64.deb) · [.rpm](https://github.com/AK11105/sidecar/releases/latest/download/sidecar_linux_x86_64.rpm) |
+
+Sidecar isn't signed with a paid Apple or Microsoft certificate yet, so your system may warn you the first time. [Here's how to open it anyway](https://ak11105.github.io/sidecar/install/#windows-or-macos-says-the-app-isnt-safe). ARM builds and more are on the [install page](https://ak11105.github.io/sidecar/install/).
+
+**Homebrew:** `brew tap AK11105/sidecar https://github.com/AK11105/sidecar && brew install sidecar`
+
+**Scoop:** `scoop bucket add sidecar https://github.com/AK11105/sidecar; scoop install sidecar`
+
+**One line, for developers:**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AK11105/sidecar/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/AK11105/sidecar/main/install.sh | sh     # macOS and Linux
+irm https://raw.githubusercontent.com/AK11105/sidecar/main/install.ps1 | iex           # Windows PowerShell
 ```
 
-**Windows** (PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/AK11105/sidecar/main/install.ps1 | iex
-```
-
-Both download the latest release, check its checksum and put `sidecar` on your PATH. You can also download a build from [Releases](https://github.com/AK11105/sidecar/releases), or build it yourself with `go install github.com/AK11105/sidecar/cmd/sidecar@latest`.
+You don't need Claude Code or Codex installed first: the app can run their official installers and sign-ins for you.
 
 ## Get started
 

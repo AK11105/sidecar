@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Sidecar
+Comment=Use your AI plans from your own code
+Exec=sidecar app
+Icon=sidecar
+Terminal=false
+Categories=Development;
+Keywords=AI;API;Claude;Codex;LLM;
