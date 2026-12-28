@@ -3,7 +3,8 @@
 # Set $env:SIDECAR_VERSION = "v0.1.0" first to pick a version.
 $ErrorActionPreference = "Stop"
 $repo = "AK11105/sidecar"
-$arch = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq "Arm64") { "arm64" } else { "amd64" }
+# One download for all of Windows: on ARM, Windows runs it through its built-in x64 emulation.
+$arch = "amd64"
 $base = if ($env:SIDECAR_VERSION) { "https://github.com/$repo/releases/download/$($env:SIDECAR_VERSION)" } else { "https://github.com/$repo/releases/latest/download" }
 $asset = "sidecar_windows_$arch.zip"
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("sidecar-" + [guid]::NewGuid())

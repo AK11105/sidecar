@@ -7,10 +7,6 @@
         "64bit": {
             "url": "https://github.com/AK11105/sidecar/releases/download/v0.1.0/sidecar_windows_amd64.zip",
             "hash": "d6ba107ba7ec680ff9893e323b8e71fb9384e17a83ac85eac356262866193aa0"
-        },
-        "arm64": {
-            "url": "https://github.com/AK11105/sidecar/releases/download/v0.1.0/sidecar_windows_arm64.zip",
-            "hash": "533ad80336d2d1297fe7aeb402600e5bf689444ecdbdb8e6aa56463d8fc6d6b5"
         }
     },
     "bin": "sidecar.exe",
@@ -29,9 +25,6 @@
         "architecture": {
             "64bit": {
                 "url": "https://github.com/AK11105/sidecar/releases/download/v$version/sidecar_windows_amd64.zip"
-            },
-            "arm64": {
-                "url": "https://github.com/AK11105/sidecar/releases/download/v$version/sidecar_windows_arm64.zip"
             }
         },
         "hash": {

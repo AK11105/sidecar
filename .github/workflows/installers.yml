@@ -18,24 +18,36 @@ jobs:
       - run: PATH="$PATH:$(go env GOPATH)/bin" scripts/build-installers.sh v0.0.0-test
       - name: Install the .deb and run it
         run: |
-          sudo dpkg -i dist/sidecar_linux_amd64.deb
+          sudo dpkg -i dist/Sidecar-Linux.deb
           sidecar version
           test -f /usr/share/applications/sidecar.desktop
           sudo dpkg -r sidecar
       - name: Run the AppImage
         run: |
-          dist/Sidecar-linux-x86_64.AppImage version
-          HOME="$(mktemp -d)" dist/Sidecar-linux-x86_64.AppImage shortcut install
-      - name: Check the disk images
+          dist/Sidecar-Linux.AppImage version
+          HOME="$(mktemp -d)" dist/Sidecar-Linux.AppImage shortcut install
+      - name: Check the disk image and its universal binary
         run: |
-          for f in dist/Sidecar-macos-*.dmg; do
+          python3 - <<'PY'
+          import struct, subprocess, tarfile, io
+          t = tarfile.open("dist/sidecar_darwin_universal.tar.gz")
+          b = t.extractfile("./sidecar").read()
+          magic, n = struct.unpack(">II", b[:8])
+          assert magic == 0xCAFEBABE and n == 2, (hex(magic), n)
+          cpus = sorted(struct.unpack(">IIIII", b[8 + 20 * i: 28 + 20 * i])[0] for i in range(n))
+          assert cpus == [0x01000007, 0x0100000C], cpus
+          print("universal binary: x86_64 and arm64")
+          PY
+      - name: Check the disk image
+        run: |
+          for f in dist/Sidecar-macOS.dmg; do
             isoinfo -R -l -i "$f" | grep -q "Applications -> /Applications"
             isoinfo -R -l -i "$f" | grep -A2 "/Sidecar.app/Contents/MacOS/" | grep -q "rwxr-xr-x"
           done
       - uses: actions/upload-artifact@v4
         with:
           name: windows-setup
-          path: dist/Sidecar-Setup-windows-amd64.exe
+          path: dist/Sidecar-Windows-Setup.exe
   windows:
     needs: build
     runs-on: windows-latest
@@ -47,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          Start-Process -Wait -FilePath .\Sidecar-Setup-windows-amd64.exe -ArgumentList "/S"
+          Start-Process -Wait -FilePath .\Sidecar-Windows-Setup.exe -ArgumentList "/S"
           $dir = Join-Path $env:LOCALAPPDATA "Programs\sidecar"
           & "$dir\sidecar.exe" version
           $link = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Sidecar.lnk"

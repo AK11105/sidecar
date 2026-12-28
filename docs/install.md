@@ -1,17 +1,17 @@
 # Install
 
-Pick the download for your computer, or use your package manager. Everything is free, and installs just for you, with no administrator rights needed (the Linux packages are the exception, as they install system-wide).
+Pick the download for your computer, or use your package manager. Everything is free, and installs just for you, with no administrator rights needed (the .deb is the exception, as it installs system-wide).
 
 ## Download
 
 | Your computer | Download |
 | --- | --- |
-| Windows | [Sidecar setup for Windows](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-Setup-windows-amd64.exe) ([ARM](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-Setup-windows-arm64.exe)) |
-| Mac with Apple silicon (M1 or later) | [Sidecar for Mac](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-macos-arm64.dmg) |
-| Mac with an Intel processor | [Sidecar for Intel Mac](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-macos-amd64.dmg) |
-| Linux, any distribution | [AppImage](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-linux-x86_64.AppImage) ([ARM](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-linux-aarch64.AppImage)) |
-| Debian, Ubuntu | [.deb](https://github.com/AK11105/sidecar/releases/latest/download/sidecar_linux_amd64.deb) ([ARM](https://github.com/AK11105/sidecar/releases/latest/download/sidecar_linux_arm64.deb)) |
-| Fedora, RHEL, openSUSE | [.rpm](https://github.com/AK11105/sidecar/releases/latest/download/sidecar_linux_x86_64.rpm) ([ARM](https://github.com/AK11105/sidecar/releases/latest/download/sidecar_linux_aarch64.rpm)) |
+| Windows (also runs on Windows on ARM) | [Sidecar-Windows-Setup.exe](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-Windows-Setup.exe) |
+| Mac, Apple silicon or Intel | [Sidecar-macOS.dmg](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-macOS.dmg) |
+| Linux, any distribution (x86-64) | [Sidecar-Linux.AppImage](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-Linux.AppImage) |
+| Debian, Ubuntu (x86-64) | [Sidecar-Linux.deb](https://github.com/AK11105/sidecar/releases/latest/download/Sidecar-Linux.deb) |
+
+On Fedora and other distributions, use the AppImage. On Linux with an ARM processor, use the one-line install below.
 
 === "Windows"
 
@@ -23,9 +23,9 @@ Pick the download for your computer, or use your package manager. Everything is 
 
 === "Linux"
 
-    **AppImage:** make it executable (`chmod +x Sidecar-linux-x86_64.AppImage`, or tick "Allow executing" in its properties) and open it. The first time, it adds Sidecar to your app menu. Keep the file where it is, or open it again after moving it.
+    **AppImage:** make it executable (`chmod +x Sidecar-Linux.AppImage`, or tick "Allow executing" in its properties) and open it. The first time, it adds Sidecar to your app menu. Keep the file where it is, or open it again after moving it.
 
-    **.deb or .rpm:** open it with your software installer, or run `sudo apt install ./sidecar_linux_amd64.deb` or `sudo dnf install ./sidecar_linux_x86_64.rpm`. Then open **Sidecar** from your app menu.
+    **.deb:** open it with your software installer, or run `sudo apt install ./Sidecar-Linux.deb`. Then open **Sidecar** from your app menu.
 
 ## Windows or macOS says the app isn't safe
 

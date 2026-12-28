@@ -14,9 +14,11 @@ nav:
   - Home: index.md
   - Install: install.md
   - The app: app.md
+  - Using Sidecar: guide.md
   - Providers: providers.md
   - API reference: api.md
   - Configuration: config.md
+  - Commands: commands.md
   - Troubleshooting: troubleshooting.md
   - How it works: how-it-works.md
   - Changelog: changelog.md
