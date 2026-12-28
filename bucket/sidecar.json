@@ -1,12 +1,12 @@
 {
-    "version": "0.1.0",
+    "version": "1.0.0",
     "description": "Use the AI plans you already pay for, from your own code.",
     "homepage": "https://ak11105.github.io/sidecar/",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/AK11105/sidecar/releases/download/v0.1.0/sidecar_windows_amd64.zip",
-            "hash": "d6ba107ba7ec680ff9893e323b8e71fb9384e17a83ac85eac356262866193aa0"
+            "url": "https://github.com/AK11105/sidecar/releases/download/v1.0.0/sidecar_windows_amd64.zip",
+            "hash": "827cc59fa06143c628c8fa2ab74dac39ed4bf79005ed9b1e30ec3949d7277e84"
         }
     },
     "bin": "sidecar.exe",
