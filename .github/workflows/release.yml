@@ -37,9 +37,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           changes="$(awk -v v="## ${GITHUB_REF_NAME#v}" '$0 ~ "^## " {p = index($0, v) == 1} p' CHANGELOG.md | tail -n +2)"
-          notes="$(sed "s/@TAG@/${GITHUB_REF_NAME}/g" packaging/release-downloads.md)
-
-${changes}"
+          notes="$(sed "s/@TAG@/${GITHUB_REF_NAME}/g" packaging/release-downloads.md; echo; echo "$changes")"
           # Works whether the tag was pushed or made with "Draft a new release" on GitHub.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
