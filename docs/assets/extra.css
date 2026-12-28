@@ -1,11 +1,11 @@
 :root {
-  --md-primary-fg-color: #14213D;
+  --md-primary-fg-color: #0B1026;
   --md-primary-fg-color--light: #24345a;
   --md-primary-fg-color--dark: #0d1629;
   --md-accent-fg-color: #C2410C;
 }
 [data-md-color-scheme="slate"] {
-  --md-primary-fg-color: #14213D;
+  --md-primary-fg-color: #0B1026;
   --md-accent-fg-color: #EA6C34;
   --md-default-bg-color: #0f172a;
 }
