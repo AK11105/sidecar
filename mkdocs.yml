@@ -10,6 +10,7 @@ exclude_docs: |
   media/*.mp4
 nav:
   - Home: index.md
+  - The app: app.md
   - Providers: providers.md
   - API reference: api.md
   - Configuration: config.md

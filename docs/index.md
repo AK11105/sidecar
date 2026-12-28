@@ -54,6 +54,10 @@ Send a JSON Schema and get an answer that matches it, checked and retried.
 Keep a conversation by name. Reuse answers, only when you ask.
 </div>
 <div markdown>
+### An app and a CLI
+Set up, try prompts and watch usage in the Sidecar app, or do it all from the terminal.
+</div>
+<div markdown>
 ### Private by design
 Listens on this computer only, needs a token, never reads your logins.
 </div>
@@ -83,13 +87,17 @@ The scripts download the latest [release](https://github.com/AK11105/sidecar/rel
 
 ## Get started
 
+Open **Sidecar** from your Start menu, Applications folder or app menu, or run `sidecar app`. The [Sidecar app](app.md) opens in your browser, finds what's on your computer, and adds it with a click. Sidecar keeps running in the background after you close it.
+
+Prefer the terminal? The CLI does everything the app does:
+
 ```sh
 sidecar setup            # finds your CLIs and local servers, and tests each one
-sidecar service install  # start Sidecar now and whenever you log in
+sidecar start            # run in the background (or `sidecar serve` to stay in this terminal)
 sidecar examples         # code to paste, with your address and token filled in
 ```
 
-Setup walks you through each provider. What each one needs is on [Providers](providers.md).
+What each provider needs is on [Providers](providers.md).
 
 ## Send a request
 

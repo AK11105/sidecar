@@ -50,6 +50,7 @@ Sidecar closes that gap. It runs on your computer and puts one standard API in f
 - **Conversations that remember.** Name a session and send only the new message. Sidecar keeps the history.
 - **Answers you can reuse.** Turn on the cache for a request and repeats come back instantly. It's off unless you ask.
 - **Compare models side by side.** One call sends the same prompt to up to four models.
+- **An app as well as a CLI.** Set up providers, try prompts, compare models and watch usage in the Sidecar app, on any system.
 - **Private by design.** Sidecar listens on this computer only, needs a token, and never reads your logins.
 
 ## Install
@@ -70,13 +71,21 @@ Both download the latest release, check its checksum and put `sidecar` on your P
 
 ## Get started
 
+Open **Sidecar** from your Start menu, Applications folder or app menu, or run:
+
 ```sh
-sidecar setup            # finds your CLIs and local servers, and tests each one
-sidecar service install  # start Sidecar now and whenever you log in
-sidecar examples         # code to paste, with your address and token filled in
+sidecar app
 ```
 
-Prefer to run it in a terminal? Use `sidecar serve` instead of `service install`.
+The Sidecar app opens in your browser. It finds Claude Code, Codex, Ollama and LM Studio on your computer, adds them with a click, and shows the code to paste into your project. Sidecar keeps running in the background after you close it, so there's no terminal to keep open.
+
+Prefer the terminal? Everything the app does, the CLI does too:
+
+```sh
+sidecar setup            # finds your CLIs and local servers, and tests each one
+sidecar start            # run in the background (or `sidecar serve` to stay in this terminal)
+sidecar examples         # code to paste, with your address and token filled in
+```
 
 Setup walks you through each provider, then sends each one a short test request:
 
@@ -218,8 +227,11 @@ Each model answers in parallel, and you get every answer with its time and token
 
 | Command | What it does |
 | --- | --- |
-| `sidecar setup` | connect providers; safe to run again |
+| `sidecar app` | open the Sidecar app, starting Sidecar if needed |
+| `sidecar start` / `stop` | run in the background without a terminal, or stop it |
+| `sidecar setup` | connect providers in the terminal; safe to run again |
 | `sidecar serve` | run in this terminal |
+| `sidecar shortcut install` | add Sidecar to your Start menu, Applications or app menu |
 | `sidecar service install` / `restart` / `uninstall` | start at login, restart after a config change, or stop |
 | `sidecar status` | is it running, and is any provider paused? |
 | `sidecar examples` | ready-to-paste code with your token |
@@ -234,6 +246,7 @@ Each model answers in parallel, and you get every answer with its time and token
 
 The full documentation lives at **[ak11105.github.io/sidecar](https://ak11105.github.io/sidecar/)**. The same pages are in the `docs` folder:
 
+- [The app](docs/app.md): setting up and running Sidecar without the terminal
 - [Providers](docs/providers.md): setting up each one, and the models they offer
 - [API reference](docs/api.md): endpoints, Sidecar options and headers
 - [Configuration](docs/config.md): every setting, with an [example file](docs/config.example.toml)

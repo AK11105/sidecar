@@ -28,15 +28,17 @@ type Plan struct {
 	Commands [][]string
 }
 
-// Build returns the install plan for goos, for the binary at exe, logging to logFile.
-// pathEnv is the PATH to run with, so CLIs that need node or other tools on
-// PATH still work when the login service starts with a bare environment.
-func Build(goos, exe, logFile, home, pathEnv string) Plan {
+// Build returns the install plan for goos, for the binary at exe. The
+// service runs `sidecar serve --as-service`, which logs to the config folder
+// and waits for the port if another copy is handing over. pathEnv is the PATH
+// to run with, so CLIs that need node or other tools on PATH still work when
+// the login service starts with a bare environment.
+func Build(goos, exe, home, pathEnv string) Plan {
 	switch goos {
 	case "windows":
 		// PowerShell hides the console window the task would otherwise open.
-		action := fmt.Sprintf(`powershell.exe -NoProfile -WindowStyle Hidden -Command "& '%s' serve --log-file '%s'"`,
-			strings.ReplaceAll(exe, "'", "''"), strings.ReplaceAll(logFile, "'", "''"))
+		action := fmt.Sprintf(`powershell.exe -NoProfile -WindowStyle Hidden -Command "& '%s' serve --as-service"`,
+			strings.ReplaceAll(exe, "'", "''"))
 		return Plan{Commands: [][]string{
 			{"schtasks", "/Create", "/TN", Name, "/TR", action, "/SC", "ONLOGON", "/RL", "LIMITED", "/F"},
 			{"schtasks", "/Run", "/TN", Name},
@@ -49,11 +51,11 @@ func Build(goos, exe, logFile, home, pathEnv string) Plan {
 <dict>
   <key>Label</key><string>` + Label + `</string>
   <key>ProgramArguments</key>
-  <array><string>` + xmlEscape(exe) + `</string><string>serve</string><string>--log-file</string><string>` + xmlEscape(logFile) + `</string></array>
+  <array><string>` + xmlEscape(exe) + `</string><string>serve</string><string>--as-service</string></array>
   <key>EnvironmentVariables</key>
   <dict><key>PATH</key><string>` + xmlEscape(pathEnv) + `</string></dict>
   <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
 </dict>
 </plist>
 `
@@ -68,7 +70,7 @@ Description=Sidecar local AI gateway
 
 [Service]
 Environment="PATH=` + strings.ReplaceAll(pathEnv, `"`, ``) + `"
-ExecStart="` + exe + `" serve --log-file "` + logFile + `"
+ExecStart="` + exe + `" serve --as-service
 Restart=on-failure
 
 [Install]
@@ -87,7 +89,7 @@ func xmlEscape(s string) string {
 }
 
 // Install sets Sidecar to start at login and starts it now.
-func Install(logFile string) error {
+func Install() error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
@@ -99,7 +101,7 @@ func Install(logFile string) error {
 	if err != nil {
 		return err
 	}
-	p := Build(runtime.GOOS, exe, logFile, home, os.Getenv("PATH"))
+	p := Build(runtime.GOOS, exe, home, os.Getenv("PATH"))
 	if p.File != "" {
 		if err := os.MkdirAll(filepath.Dir(p.File), 0o755); err != nil {
 			return err
@@ -115,7 +117,14 @@ func Install(logFile string) error {
 		out, err := exec.Command(c[0], c[1:]...).CombinedOutput()
 		// "launchctl unload" fails harmlessly when nothing was loaded.
 		if err != nil && !(runtime.GOOS == "darwin" && i == 0) {
-			return fmt.Errorf("%s: %v: %s", strings.Join(c[:2], " "), err, strings.TrimSpace(string(out)))
+			if p.File != "" {
+				os.Remove(p.File)
+			}
+			msg := strings.TrimSpace(string(out))
+			if runtime.GOOS == "linux" && (strings.Contains(msg, "bus") || strings.Contains(msg, "systemd")) {
+				return fmt.Errorf("this system has no systemd user session, so Sidecar can't set itself to start at login. Add `sidecar start` to your desktop's startup applications instead (%s)", msg)
+			}
+			return fmt.Errorf("%s: %v: %s", strings.Join(c[:2], " "), err, msg)
 		}
 	}
 	return nil
@@ -149,4 +158,21 @@ func Uninstall() error {
 		os.Remove(file)
 	}
 	return firstErr
+}
+
+// Installed reports whether Sidecar is set to start at login.
+func Installed() bool {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return false
+	}
+	switch runtime.GOOS {
+	case "windows":
+		return exec.Command("schtasks", "/Query", "/TN", Name).Run() == nil
+	case "darwin":
+		_, err = os.Stat(filepath.Join(home, "Library", "LaunchAgents", Label+".plist"))
+	default:
+		_, err = os.Stat(filepath.Join(home, ".config", "systemd", "user", Name+".service"))
+	}
+	return err == nil
 }

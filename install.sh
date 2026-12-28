@@ -44,15 +44,18 @@ mv "$tmp/sidecar" "$dir/sidecar"
 chmod +x "$dir/sidecar"
 say "Installed $("$dir/sidecar" version) to $dir/sidecar"
 
+"$dir/sidecar" shortcut install >/dev/null 2>&1 && say "Added Sidecar to your apps."
+
 case ":$PATH:" in
-  *":$dir:"*) next="sidecar setup" ;;
+  *":$dir:"*) next="sidecar app" ;;
   *)
-    next="$dir/sidecar setup"
+    next="$dir/sidecar app"
     say ""
     say "$dir isn't on your PATH yet. Add this line to your shell profile (~/.zshrc or ~/.bashrc):"
     say "  export PATH=\"$dir:\$PATH\""
     ;;
 esac
 say ""
-say "Next, connect your providers:"
+say "Next, open the app to connect your providers:"
 say "  $next"
+say "Or set it up in the terminal with: sidecar setup"

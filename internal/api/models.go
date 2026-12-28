@@ -24,7 +24,7 @@ type modelEntry struct {
 func (s *Server) handleModels(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
 	defer cancel()
-	names := s.Router.Adapters()
+	names := s.rt().Adapters()
 	lists := make([][]core.ModelInfo, len(names))
 	var wg sync.WaitGroup
 	for i, n := range names {
@@ -34,7 +34,7 @@ func (s *Server) handleModels(w http.ResponseWriter, r *http.Request) {
 			if ms, err := a.Models(ctx); err == nil {
 				lists[i] = ms
 			}
-		}(i, s.Router.Adapter(n))
+		}(i, s.rt().Adapter(n))
 	}
 	wg.Wait()
 	created := "1970-01-01T00:00:00Z"
@@ -45,7 +45,7 @@ func (s *Server) handleModels(w http.ResponseWriter, r *http.Request) {
 				CreatedAt: created, OwnedBy: names[i], Harness: m.Harness})
 		}
 	}
-	for _, p := range s.Router.Presets() {
+	for _, p := range s.rt().Presets() {
 		data = append(data, modelEntry{ID: "preset/" + p, Object: "model", Type: "model", DisplayName: "preset/" + p,
 			CreatedAt: created, OwnedBy: "preset", Harness: "preset"})
 	}

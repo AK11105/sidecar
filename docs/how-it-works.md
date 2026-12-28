@@ -23,3 +23,5 @@ your project ──▶ Sidecar (127.0.0.1:8788) ──▶ claude -p          (yo
 **The cache** stores an answer under a hash of everything that affects it (provider, model, system prompt, messages, settings and schema), only when the request asks for it.
 
 **What Sidecar never does:** read a CLI's login files, use browser cookies, scrape a website, or listen on the network. Each CLI handles its own sign-in, exactly as when you use it yourself.
+
+**The app** is a page that Sidecar serves at `/app/`. Its files load without the token and hold nothing secret; the page then calls Sidecar's API with your token like any other client. Its settings API checks each change by building it before saving it, then swaps it into the running Sidecar, so nothing restarts.

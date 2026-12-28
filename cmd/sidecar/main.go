@@ -19,20 +19,28 @@ import (
 	"time"
 
 	"github.com/AK11105/sidecar/internal/api"
+	"github.com/AK11105/sidecar/internal/app"
 	"github.com/AK11105/sidecar/internal/cache"
 	"github.com/AK11105/sidecar/internal/config"
+	"github.com/AK11105/sidecar/internal/control"
 	"github.com/AK11105/sidecar/internal/service"
 	"github.com/AK11105/sidecar/internal/session"
 	"github.com/AK11105/sidecar/internal/setup"
+	"github.com/AK11105/sidecar/internal/shortcut"
 	"github.com/AK11105/sidecar/internal/usage"
 )
 
 const usageText = `Sidecar: one local API in front of your AI plans and models.
 
 Getting started:
-  sidecar setup                  connect your providers (run this first)
-  sidecar serve                  start the gateway on 127.0.0.1:8788
+  sidecar app                    open the Sidecar app (starts Sidecar in the background)
+  sidecar setup                  connect your providers in the terminal instead
   sidecar examples               copy-paste code for curl, Python and JavaScript
+
+Running it:
+  sidecar start                  start in the background; no terminal needed
+  sidecar stop                   stop the background copy
+  sidecar serve                  run in this terminal instead (Ctrl+C stops it)
 
 Everyday:
   sidecar status                 is it running, and is anything paused?
@@ -42,6 +50,7 @@ Everyday:
   sidecar token [rotate]         show or replace the local token
 
 Running it for you:
+  sidecar shortcut install       add Sidecar to your Start menu, Applications or app menu
   sidecar service install        start Sidecar when you log in
   sidecar service restart        restart it after you change the config
   sidecar service uninstall      stop doing that
@@ -62,6 +71,14 @@ func main() {
 	switch os.Args[1] {
 	case "serve":
 		err = serve(args)
+	case "start":
+		err = startCmd()
+	case "stop":
+		err = stopCmd()
+	case "app", "ui", "open":
+		err = appCmd()
+	case "shortcut":
+		err = shortcutCmd(args)
 	case "setup":
 		err = runSetup()
 	case "examples":
@@ -120,9 +137,19 @@ func main() {
 }
 
 func noArgs() {
+	if launchedFromDesktop() {
+		// Double-clicked rather than run in a terminal: open the app.
+		if err := appCmd(); err != nil {
+			fmt.Fprintln(os.Stderr, "sidecar:", err)
+			fmt.Fprint(os.Stderr, "\nPress Enter to close.")
+			fmt.Scanln()
+			os.Exit(1)
+		}
+		return
+	}
 	c, err := config.Load()
 	if err == nil && len(c.Adapters) == 0 {
-		fmt.Print("Sidecar isn't set up yet. Start with:\n\n  sidecar setup\n\n")
+		fmt.Print("Sidecar isn't set up yet. Start with:\n\n  sidecar app      set it up in the app\n  sidecar setup    or in this terminal\n\n")
 		return
 	}
 	fmt.Print(usageText)
@@ -154,12 +181,23 @@ func serve(args []string) error {
 	listen := fs.String("listen", "", "address to listen on (default from config, 127.0.0.1:8788)")
 	allowRemote := fs.Bool("allow-remote", false, "allow listening on an address other than localhost")
 	logFile := fs.String("log-file", "", "write logs to this file instead of the terminal")
+	background := fs.Bool("background", false, "run without a terminal: log to the config folder and wait for the port if another copy is handing over")
+	asService := fs.Bool("as-service", false, "like --background, for the copy started at login")
 	fs.Parse(args)
 
+	dir, err := config.Dir()
+	if err != nil {
+		return err
+	}
+	waitForPort := *background || *asService
+	if waitForPort && *logFile == "" {
+		*logFile = filepath.Join(dir, "sidecar.log")
+	}
 	if *logFile != "" {
 		if err := os.MkdirAll(filepath.Dir(*logFile), 0o700); err != nil {
 			return err
 		}
+		trimLog(*logFile)
 		f, err := os.OpenFile(*logFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 		if err != nil {
 			return err
@@ -186,39 +224,39 @@ func serve(args []string) error {
 	if !local {
 		log.Printf("warning: listening on %s; anyone who can reach it and has the token can use your plans", c.Listen)
 	}
-	if len(c.Adapters) == 0 {
-		return errors.New("no providers are set up yet; run `sidecar setup` first")
-	}
 	r, cleanup, err := setup.Build(c)
 	if err != nil {
 		return err
 	}
-	defer cleanup()
 	tok, err := config.Token()
 	if err != nil {
-		return err
-	}
-	dir, err := config.Dir()
-	if err != nil {
+		cleanup()
 		return err
 	}
 	ttl, err := c.CacheTTL()
 	if err != nil {
+		cleanup()
 		return err
 	}
 	srv := &api.Server{Router: r, Token: tok, Usage: usage.Open(dir), AllowAnyHost: !local,
-		Sessions: session.Open(dir), Cache: cache.Open(dir, ttl)}
-	ln, err := net.Listen("tcp", c.Listen)
+		Sessions: session.Open(dir), Cache: cache.Open(dir, ttl), App: app.Handler()}
+
+	ln, err := listenWait(c.Listen, waitForPort)
 	if err != nil {
-		if strings.Contains(err.Error(), "address already in use") || strings.Contains(err.Error(), "Only one usage") {
-			return fmt.Errorf("%s is already in use. Is Sidecar already running? Check with `sidecar status`", c.Listen)
-		}
+		cleanup()
 		return err
 	}
-	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
-
+	hs := &http.Server{Handler: nil, ReadHeaderTimeout: 10 * time.Second}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	ctl := control.New(control.Options{
+		Server: srv, Config: c, Cleanup: cleanup, Dir: dir, LogFile: *logFile, AsService: *asService,
+		Shutdown:      stop,
+		StartDetached: func() error { return startBackground() },
+	})
+	defer ctl.Close()
+	srv.Admin = ctl.Handler()
+	hs.Handler = srv.Handler()
 	go func() {
 		<-ctx.Done()
 		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -226,11 +264,46 @@ func serve(args []string) error {
 		hs.Shutdown(sctx)
 	}()
 	log.Printf("Sidecar %s is listening on http://%s", api.Version, c.Listen)
-	log.Printf("Providers: %s (default: %s). Press Ctrl+C to stop.", strings.Join(r.Adapters(), ", "), orNone(c.DefaultAdapter))
+	if len(c.Adapters) == 0 {
+		log.Printf("No providers yet. Add one in the app (`sidecar app`) or with `sidecar setup`.")
+	} else {
+		log.Printf("Providers: %s (default: %s).", strings.Join(r.Adapters(), ", "), orNone(c.DefaultAdapter))
+	}
+	if *logFile == "" {
+		log.Printf("The app is at http://%s/app/ (open it with `sidecar app`). Press Ctrl+C to stop.", c.Listen)
+	}
 	if err := hs.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	log.Printf("Sidecar stopped.")
 	return nil
+}
+
+// listenWait listens on addr. With wait set it keeps trying for a while,
+// so a new copy can take over from one that is shutting down.
+func listenWait(addr string, wait bool) (net.Listener, error) {
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		ln, err := net.Listen("tcp", addr)
+		if err == nil {
+			return ln, nil
+		}
+		inUse := strings.Contains(err.Error(), "address already in use") || strings.Contains(err.Error(), "Only one usage")
+		if !inUse {
+			return nil, err
+		}
+		if !wait || time.Now().After(deadline) {
+			return nil, fmt.Errorf("%s is already in use. Is Sidecar already running? Check with `sidecar status`", addr)
+		}
+		time.Sleep(300 * time.Millisecond)
+	}
+}
+
+// trimLog keeps the log file from growing without end.
+func trimLog(p string) {
+	if st, err := os.Stat(p); err == nil && st.Size() > 5<<20 {
+		os.Rename(p, p+".old")
+	}
 }
 
 func orNone(s string) string {
@@ -259,7 +332,7 @@ func call(method, path string) (*http.Response, error) {
 	req.Header.Set("x-api-key", tok)
 	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("Sidecar isn't answering at %s. Start it with `sidecar serve` or `sidecar service install`", base)
+		return nil, fmt.Errorf("Sidecar isn't running at %s. Start it with `sidecar start`, or open the app with `sidecar app`", base)
 	}
 	return resp, nil
 }
@@ -374,22 +447,21 @@ func serviceCmd(args []string) error {
 	}
 	switch args[0] {
 	case "install":
-		c, err := config.Load()
-		if err != nil {
+		if _, err := config.Load(); err != nil {
 			return err
-		}
-		if len(c.Adapters) == 0 {
-			return errors.New("set up a provider first with `sidecar setup`")
 		}
 		dir, err := config.Dir()
 		if err != nil {
 			return err
 		}
-		logFile := filepath.Join(dir, "sidecar.log")
-		if err := service.Install(logFile); err != nil {
+		if running() {
+			// The login copy waits for the port; stop this one so it can take over.
+			stopRunning()
+		}
+		if err := service.Install(); err != nil {
 			return err
 		}
-		fmt.Printf("Sidecar will now start when you log in, and is starting now.\nLogs: %s\nCheck it with `sidecar status`.\n", logFile)
+		fmt.Printf("Sidecar will now start when you log in, and is starting now.\nLogs: %s\nOpen the app with `sidecar app`.\n", filepath.Join(dir, "sidecar.log"))
 		return nil
 	case "restart":
 		service.Uninstall()
@@ -449,5 +521,31 @@ Keep a conversation: add "sidecar": {"session": "my-chat"} (or "session" on /sid
 Reuse answers:      add "sidecar": {"use_cache": true}   (off unless you ask).
 In the SDKs, pass these with extra_body={"sidecar": {...}}.
 `, base, tok, model)
+	return nil
+}
+
+func shortcutCmd(args []string) error {
+	if len(args) == 0 || (args[0] != "install" && args[0] != "remove") {
+		return errors.New("usage: sidecar shortcut install | remove")
+	}
+	if args[0] == "remove" {
+		if err := shortcut.Remove(); err != nil {
+			return err
+		}
+		fmt.Println("Removed Sidecar from your apps.")
+		return nil
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	if p, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = p
+	}
+	where, err := shortcut.Install(exe)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Added Sidecar to %s. Opening it starts Sidecar in the background and opens the app.\n", where)
 	return nil
 }
