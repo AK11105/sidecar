@@ -1,5 +1,5 @@
 ; Windows installer for Sidecar. Built on Linux or Windows with makensis:
-;   makensis -DVERSION=0.2.0 -DSRC=<folder with sidecar.exe> -DOUT=<setup.exe> packaging/windows/sidecar.nsi
+;   makensis -DVERSION=1.0.0 -DSRC=<folder with sidecar.exe> -DOUT=<setup.exe> packaging/windows/sidecar.nsi
 ; It installs for the current user only, so it needs no administrator rights.
 
 Unicode true

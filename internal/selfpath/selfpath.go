@@ -34,8 +34,8 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 // Stable maps a versioned package-manager path to the one that survives
 // updates, when that path exists:
 //
-//	/opt/homebrew/Cellar/sidecar/0.2.0/bin/sidecar -> /opt/homebrew/opt/sidecar/bin/sidecar
-//	C:\Users\me\scoop\apps\sidecar\0.2.0\sidecar.exe -> C:\Users\me\scoop\apps\sidecar\current\sidecar.exe
+//	/opt/homebrew/Cellar/sidecar/1.0.0/bin/sidecar -> /opt/homebrew/opt/sidecar/bin/sidecar
+//	C:\Users\me\scoop\apps\sidecar\1.0.0\sidecar.exe -> C:\Users\me\scoop\apps\sidecar\current\sidecar.exe
 func Stable(exe string, exists func(string) bool) string {
 	slash := filepath.ToSlash(exe)
 	if i := strings.Index(slash, "/Cellar/sidecar/"); i >= 0 {

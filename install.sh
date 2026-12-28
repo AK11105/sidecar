@@ -27,13 +27,13 @@ else
   base="https://github.com/$REPO/releases/latest/download"
 fi
 asset="sidecar_${os}_${arch}.tar.gz"
-# From 0.2.0, one Mac download works on Apple silicon and Intel.
+# From 1.0.0, one Mac download works on Apple silicon and Intel.
 [ "$os" = darwin ] && asset="sidecar_darwin_universal.tar.gz"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
 say "Downloading $asset..."
 if ! curl -fsSL "$base/$asset" -o "$tmp/$asset"; then
-  # Versions before 0.2.0 had a Mac download for each processor.
+  # Versions before 1.0.0 had a Mac download for each processor.
   [ "$os" = darwin ] && asset="sidecar_${os}_${arch}.tar.gz" && curl -fsSL "$base/$asset" -o "$tmp/$asset" ||
     fail "download failed from $base/$asset. Check your connection, or that the version exists."
 fi

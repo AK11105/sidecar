@@ -2,7 +2,7 @@
 # Builds the installers from the archives scripts/build-release.sh left in
 # dist/: a Windows setup, a macOS disk image, and a Linux AppImage and .deb.
 # Then it rewrites dist/checksums.txt.
-# Usage: scripts/build-installers.sh v0.2.0
+# Usage: scripts/build-installers.sh v1.0.0
 # Needs: makensis (nsis), genisoimage, nfpm, and appimagetool (or $APPIMAGETOOL).
 set -eu
 VERSION="${1:?usage: build-installers.sh <version>}"
