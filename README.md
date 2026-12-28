@@ -26,8 +26,8 @@
 
 <br>
 
-<p align="center"><a href="docs/media/sidecar-ad.mp4"><img src="docs/media/sidecar-ad.gif" alt="You already pay for Claude and ChatGPT. Then you build something, and the API sends a second bill for the same models. Sidecar points your code at the plan you already have." width="760"></a></p>
-<p align="center"><sub>35 seconds, no sound needed. <a href="docs/media/sidecar-ad.mp4">Watch in full quality</a>.</sub></p>
+<p align="center"><a href="https://ak11105.github.io/sidecar/"><img src="docs/media/sidecar-ad.gif" alt="You already pay for Claude and ChatGPT. Then you build something, and the API sends a second bill for the same models. Sidecar points your code at the plan you already have." width="760"></a></p>
+<p align="center"><sub>37 seconds. <a href="https://ak11105.github.io/sidecar/">Watch it with sound</a> on the Sidecar site, or <a href="docs/media/sidecar-ad.mp4">download the video</a>.</sub></p>
 
 ## Why Sidecar
 

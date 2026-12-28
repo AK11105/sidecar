@@ -16,7 +16,7 @@ Sidecar turns the AI plans you already pay for into a local API, so your project
 
 <div class="demo" markdown>
 <video src="media/sidecar-ad.mp4" poster="media/sidecar-ad-poster.png" autoplay muted loop playsinline controls style="width:100%;border-radius:10px"></video>
-<br><small>35 seconds, no sound needed.</small>
+<br><small>37 seconds. Turn the sound on with the speaker button.</small>
 </div>
 
 ## Why Sidecar
