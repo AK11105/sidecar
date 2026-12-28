@@ -57,6 +57,37 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 
 ; Adds or removes the install folder in the user's PATH. PowerShell's
 ; SetEnvironmentVariable also tells open programs that PATH changed.
+; Stops every Sidecar running from the install folder, including one that
+; was still starting up when "sidecar stop" asked it to quit, so its file can
+; be replaced or removed.
+!macro StopSidecar
+  ${If} ${FileExists} "$INSTDIR\sidecar.exe"
+    nsExec::Exec `"$INSTDIR\sidecar.exe" stop`
+    Pop $0
+  ${EndIf}
+  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process sidecar -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq '$INSTDIR\sidecar.exe' } | Stop-Process -Force -ErrorAction SilentlyContinue"`
+  Pop $0
+  Sleep 500
+!macroend
+
+; Deletes a file, waiting up to five seconds for Windows to let go of it.
+!macro DeleteWithRetry FILE
+  StrCpy $1 0
+  ${Do}
+    ClearErrors
+    Delete "${FILE}"
+    ${IfNot} ${FileExists} "${FILE}"
+      ${Break}
+    ${EndIf}
+    IntOp $1 $1 + 1
+    ${If} $1 >= 10
+      Delete /REBOOTOK "${FILE}"
+      ${Break}
+    ${EndIf}
+    Sleep 500
+  ${Loop}
+!macroend
+
 !macro EditPath WHAT
   nsExec::Exec `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = '$INSTDIR'; $$p = [Environment]::GetEnvironmentVariable('Path', 'User'); if ($$p -eq $$null) { $$p = '' }; $$parts = @($$p -split ';' | Where-Object { $$_ -ne '' -and $$_ -ne $$d }); if ('${WHAT}' -eq 'add') { $$parts += $$d }; [Environment]::SetEnvironmentVariable('Path', ($$parts -join ';'), 'User')"`
   Pop $0
@@ -67,11 +98,7 @@ Section "Sidecar" SecMain
   SectionIn RO
   SetOutPath "$INSTDIR"
   ; Stop a running copy so its file can be replaced.
-  ${If} ${FileExists} "$INSTDIR\sidecar.exe"
-    nsExec::Exec `"$INSTDIR\sidecar.exe" stop`
-    Pop $0
-    Sleep 800
-  ${EndIf}
+  !insertmacro StopSidecar
   File "${SRC}\sidecar.exe"
   File "${SRC}\sidecar.ico"
   File "${SRC}\LICENSE"
@@ -108,14 +135,12 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"
-  nsExec::Exec `"$INSTDIR\sidecar.exe" stop`
-  Pop $0
   nsExec::Exec `"$INSTDIR\sidecar.exe" service uninstall`
   Pop $0
-  Sleep 800
+  !insertmacro StopSidecar
   !insertmacro EditPath remove
   Delete "$SMPROGRAMS\Sidecar.lnk"
-  Delete "$INSTDIR\sidecar.exe"
+  !insertmacro DeleteWithRetry "$INSTDIR\sidecar.exe"
   Delete "$INSTDIR\sidecar.ico"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\README.md"
