@@ -69,6 +69,8 @@ jobs:
           schtasks /Query /TN Sidecar | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "start at login wasn't set up" }
           if (-not (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Sidecar" -ErrorAction SilentlyContinue)) { throw "not in Installed apps" }
+          # Uninstall while another Sidecar is still starting up, the hard case.
+          Start-Process -FilePath "$dir\sidecar.exe" -ArgumentList "serve", "--background" -WindowStyle Hidden
           Start-Process -Wait -FilePath "$dir\Uninstall Sidecar.exe" -ArgumentList "/S", "_?=$dir"
           if (Test-Path "$dir\sidecar.exe") { throw "uninstall left sidecar.exe" }
           if (Test-Path $link) { throw "uninstall left the shortcut" }
