@@ -7,7 +7,7 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -18,12 +18,22 @@ jobs:
         if: runner.os == 'Linux'
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
+      # macOS runners are often unavailable, so pull requests check the macOS
+      # build here; the macos workflow runs the tests on a Mac.
+      - name: Check the macOS build
+        if: runner.os == 'Linux'
+        run: |
+          GOOS=darwin GOARCH=arm64 go vet ./...
+          GOOS=darwin GOARCH=amd64 go build ./...
       - run: go test ./...
   install-script:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: sh -n install.sh
+      - name: Check the install script with POSIX shells
+        run: |
+          sudo apt-get install -y -qq dash posh >/dev/null 2>&1 || true
+          for sh in sh dash bash posh; do
+            command -v "$sh" >/dev/null || continue
+            "$sh" -n install.sh && echo "$sh: ok"
+          done
