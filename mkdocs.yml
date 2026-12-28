@@ -7,7 +7,9 @@ edit_uri: edit/main/docs/
 copyright: MIT licensed. Not made by or affiliated with Anthropic, OpenAI or Google.
 docs_dir: docs
 exclude_docs: |
-  media/*.mp4
+  media/quickstart.mp4
+  media/schema.mp4
+  media/compare.mp4
 nav:
   - Home: index.md
   - The app: app.md
