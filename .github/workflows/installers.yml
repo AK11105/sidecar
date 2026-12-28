@@ -65,3 +65,4 @@ jobs:
           schtasks /Query /TN Sidecar 2>$null | Out-Null
           if ($LASTEXITCODE -eq 0) { throw "uninstall left the login task" }
           Write-Host "Setup installs and uninstalls cleanly."
+          exit 0
