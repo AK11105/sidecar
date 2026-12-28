@@ -18,9 +18,10 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		Harness      string     `json:"harness"`
 		CoolingUntil *time.Time `json:"cooling_until,omitempty"`
 	}
-	var adapters []adapterStatus
-	for _, n := range s.Router.Adapters() {
-		a := s.Router.Adapter(n)
+	adapters := []adapterStatus{}
+	rt := s.rt()
+	for _, n := range rt.Adapters() {
+		a := rt.Adapter(n)
 		st := adapterStatus{Name: n, Harness: a.Harness()}
 		if c, ok := a.(cooler); ok {
 			if t := c.CoolingUntil(); !t.IsZero() {
@@ -39,7 +40,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"version":  Version,
 		"uptime_s": int(time.Since(started).Seconds()),
 		"adapters": adapters,
-		"presets":  s.Router.Presets(),
+		"presets":  rt.Presets(),
 		"sessions": sessions,
 		"cache":    s.Cache != nil,
 	})

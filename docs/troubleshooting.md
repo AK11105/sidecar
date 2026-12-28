@@ -11,10 +11,18 @@ sidecar selftest        # ten checks against the running Sidecar, every endpoint
 
 ## Sidecar won't start or isn't answering
 
-- **"Sidecar isn't answering at http://127.0.0.1:8788"**: it isn't running. Run `sidecar serve` to see any error in the terminal, or `sidecar service install` to run it in the background.
+- **"Sidecar isn't running at http://127.0.0.1:8788"**: start it with `sidecar app` or `sidecar start`. To see an error as it happens, run `sidecar serve` in a terminal instead.
 - **"127.0.0.1:8788 is already in use"**: another copy is running (check with `sidecar status`), or another program has the port. To use another port, set `listen = "127.0.0.1:8790"` at the top of the config.
 - **It started at login but isn't answering**: look at the log file, `sidecar.log` in the config folder (see [Configuration](config.md) for where that is).
 - **"no providers are set up yet"**: run `sidecar setup`.
+
+## The app
+
+- **The app asks for a token**: open it with `sidecar app`, or from Sidecar in your apps, which signs you in. Or paste the token from `sidecar token`.
+- **"That token didn't work"**: the token was changed, perhaps with **Make a new token**. Open the app again with `sidecar app`.
+- **The browser didn't open**: go to `http://127.0.0.1:8788/app/` yourself.
+- **Sidecar isn't in my apps menu**: run `sidecar shortcut install`. On macOS it goes in the Applications folder inside your home folder.
+- **"Start when I log in" fails on Linux**: that needs a systemd user session, which some systems and containers don't have. Add `sidecar start` to your desktop's startup applications instead.
 
 ## 401: missing or wrong token
 

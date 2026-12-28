@@ -290,3 +290,12 @@ func sortedKeys(m map[string]config.AdapterConfig) []string {
 
 // Yes asks a yes-or-no question.
 func (p *Prompter) Yes(q string, def bool) bool { return p.yes(q, def) }
+
+// QuickTest sends one tiny request to a and describes the outcome in a line.
+func QuickTest(a core.Adapter, typ string) string { return quickTest(a, typ) }
+
+// SignedIn guesses whether the claude or codex CLI at path is signed in.
+func SignedIn(path, kind string) bool { return cliSignedIn(path, kind) }
+
+// Reachable reports whether a GET to url answers 200 within a moment.
+func Reachable(url string) bool { return reachable(url) }

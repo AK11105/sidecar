@@ -3,9 +3,12 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/AK11105/sidecar/internal/core"
+	"github.com/AK11105/sidecar/internal/router"
 	"github.com/AK11105/sidecar/internal/testutil"
 )
 
@@ -60,4 +63,41 @@ func TestStatus(t *testing.T) {
 	if len(v["adapters"].([]any)) != 2 {
 		t.Errorf("status %v", v)
 	}
+}
+
+func TestAppAndOrigins(t *testing.T) {
+	f := &testutil.Fake{NameValue: "fake"}
+	r := router.New(map[string]core.Adapter{"fake": f}, nil, "fake")
+	srv := &Server{Router: r, Token: token, App: http.FileServer(http.Dir(t.TempDir()))}
+	hs := httptest.NewServer(srv.Handler())
+	defer hs.Close()
+	// The app's files load without the token.
+	resp, err := http.Get(hs.URL + "/app/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 200 || resp.Header.Get("X-Frame-Options") != "DENY" {
+		t.Fatalf("app: %d %v", resp.StatusCode, resp.Header)
+	}
+	check := func(origin string, want int) {
+		t.Helper()
+		req, _ := http.NewRequest("GET", hs.URL+"/sidecar/status", nil)
+		req.Header.Set("x-api-key", token)
+		if origin != "" {
+			req.Header.Set("Origin", origin)
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Errorf("origin %q: got %d, want %d", origin, resp.StatusCode, want)
+		}
+	}
+	check("", 200)
+	check(hs.URL, 200)                // the app itself
+	check("http://evil.example", 403) // any other page
+	check("http://127.0.0.1:1", 403)  // another local port
 }

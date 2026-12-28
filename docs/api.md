@@ -2,7 +2,7 @@
 
 Sidecar listens on `http://127.0.0.1:8788` by default. Every request needs your token, as `x-api-key: <token>` or `Authorization: Bearer <token>`. `sidecar token` prints it.
 
-Requests from web pages are refused (any request with an `Origin` header), and so are requests to a host name other than `localhost` or `127.0.0.1`.
+Requests from web pages are refused (any request with an `Origin` header other than Sidecar's own app), and so are requests to a host name other than `localhost` or `127.0.0.1`.
 
 ## Endpoints
 
@@ -19,6 +19,8 @@ Requests from web pages are refused (any request with an `Origin` header), and s
 | `DELETE /sidecar/sessions/{name}` | end a session |
 | `GET /sidecar/status` | version, providers and whether any is paused |
 | `GET /sidecar/health` | `{"ok": true}` |
+| `GET /app/` | the Sidecar app (its pages load without the token, then use it) |
+| `/sidecar/admin/…` | the settings API the app uses; it may change between versions, so script the CLI instead |
 
 Two requests to the same session take turns.
 

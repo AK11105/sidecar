@@ -2,6 +2,21 @@
 
 All notable changes to Sidecar are listed here. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### The Sidecar app
+- A browser-based app, served by Sidecar itself, for setting it up and keeping an eye on it on any system: providers, presets, a playground with compare, sessions, usage, project code and settings.
+- Providers found on your computer (Claude Code, Codex, Ollama, LM Studio) are added with a click.
+- Settings changed in the app apply at once, with no restart. A bad change is refused and leaves Sidecar running as it was.
+- `sidecar app` opens it, starting Sidecar in the background if needed. Double-clicking `sidecar.exe` on Windows does the same.
+- `sidecar shortcut install` adds Sidecar to the Start menu, the Applications folder or the Linux app menu; the install scripts do this for you.
+
+### Running in the background
+- `sidecar start` and `sidecar stop` run Sidecar without a terminal.
+- Turning start-at-login on or off, from the app or the CLI, hands over to the new copy without dropping requests for long.
+- `sidecar serve` now starts with no providers, so you can set it up from the app.
+- On macOS, stopping Sidecar on purpose no longer restarts it straight away.
+
 ## 0.1.0 - 2026-12-26
 
 The first release of Sidecar: one local API in front of the AI plans and models you already have. Point the Anthropic or OpenAI SDK at Sidecar, and your projects can use your own Claude plan, ChatGPT plan, local models or API keys.

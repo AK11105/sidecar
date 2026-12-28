@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/AK11105/sidecar/internal/cache"
@@ -39,6 +40,42 @@ type Server struct {
 	// AllowAnyHost turns off the Host check, for when Sidecar is bound to
 	// another address on purpose.
 	AllowAnyHost bool
+	// App serves the Sidecar app's static files at /app/; nil turns it off.
+	App http.Handler
+	// Admin serves the settings API at /sidecar/admin/; nil turns it off.
+	Admin http.Handler
+
+	mu sync.RWMutex
+}
+
+// rt returns the current router.
+func (s *Server) rt() *router.Router {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.Router
+}
+
+// CurrentRouter returns the router requests use now.
+func (s *Server) CurrentRouter() *router.Router { return s.rt() }
+
+// SetRouter swaps in a new router, for settings changed while running.
+func (s *Server) SetRouter(r *router.Router) {
+	s.mu.Lock()
+	s.Router = r
+	s.mu.Unlock()
+}
+
+func (s *Server) token() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.Token
+}
+
+// SetToken replaces the token requests must carry.
+func (s *Server) SetToken(t string) {
+	s.mu.Lock()
+	s.Token = t
+	s.mu.Unlock()
 }
 
 // Handler returns the HTTP handler.
@@ -57,7 +94,35 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /sidecar/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "version": Version})
 	})
-	return s.guard(mux)
+	if s.Admin != nil {
+		mux.Handle("/sidecar/admin/", s.Admin)
+	}
+	api := s.guard(mux)
+	if s.App == nil {
+		return api
+	}
+	// The app's own files hold no secrets, so they load without the token;
+	// the app then calls the API with the token like any other client.
+	outer := http.NewServeMux()
+	app := s.hostOnly(http.StripPrefix("/app", s.App))
+	outer.Handle("GET /app/", app)
+	outer.Handle("GET /{$}", s.hostOnly(http.RedirectHandler("/app/", http.StatusFound)))
+	outer.Handle("/", api)
+	return outer
+}
+
+// hostOnly applies the Host check without asking for the token.
+func (s *Server) hostOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.AllowAnyHost && !localHost(r.Host) {
+			http.Error(w, "Sidecar only answers requests to localhost", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // guard checks the Host header (against DNS rebinding) and the token.
@@ -67,8 +132,9 @@ func (s *Server) guard(next http.Handler) http.Handler {
 			http.Error(w, "Sidecar only answers requests to localhost", http.StatusForbidden)
 			return
 		}
-		if r.Header.Get("Origin") != "" {
-			// Browsers send Origin on cross-site requests; Sidecar serves programs, not web pages.
+		if o := r.Header.Get("Origin"); o != "" && !(s.App != nil && sameOrigin(o, r.Host)) {
+			// Browsers send Origin on cross-site requests; Sidecar serves programs
+			// and its own app, not other web pages.
 			http.Error(w, "requests from web pages are not allowed", http.StatusForbidden)
 			return
 		}
@@ -76,13 +142,19 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		if got == "" {
 			got = strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		}
-		if !config.TokenMatches(strings.TrimSpace(got), s.Token) {
+		if !config.TokenMatches(strings.TrimSpace(got), s.token()) {
 			writeErr(w, r, core.Errorf(http.StatusUnauthorized, "authentication_error",
 				"missing or wrong Sidecar token; run `sidecar token` to see it"))
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// sameOrigin reports whether a browser Origin is Sidecar's own app on this
+// computer, served from the very host the request was sent to.
+func sameOrigin(origin, host string) bool {
+	return localHost(host) && (origin == "http://"+host)
 }
 
 func localHost(hostport string) bool {
@@ -123,7 +195,7 @@ type outcome struct {
 // possible, inside a session when one is named, and enforcing a schema when
 // one is set.
 func (s *Server) run(ctx context.Context, c *call) (*outcome, error) {
-	t, err := s.Router.Resolve(c.model)
+	t, err := s.rt().Resolve(c.model)
 	if err != nil {
 		return nil, err
 	}

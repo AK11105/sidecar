@@ -26,9 +26,12 @@ try {
         Write-Host "Added $dir to your PATH. New terminals will find sidecar."
     }
     Write-Host ("Installed " + (& "$dir\sidecar.exe" version) + " to $dir")
+    & "$dir\sidecar.exe" shortcut install *> $null
+    if ($LASTEXITCODE -eq 0) { Write-Host "Added Sidecar to your Start menu." }
     Write-Host ""
-    Write-Host "Next, connect your providers:"
-    Write-Host "  sidecar setup"
+    Write-Host "Next, open Sidecar from the Start menu, or run:"
+    Write-Host "  sidecar app"
+    Write-Host "Or set it up in the terminal with: sidecar setup"
 } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
