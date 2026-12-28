@@ -2,7 +2,11 @@
 
 All notable changes to Sidecar are listed here. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.2.0 - 2026-12-28
+
+Sidecar now has an app. Open **Sidecar** from your Start menu, Applications folder or app menu, or run `sidecar app`, and set it up, try prompts and keep an eye on it in your browser. It runs in the background, so there's no terminal to keep open. The CLI still does everything it did.
+
+Already on 0.1.0? Run the install command again to update, then `sidecar app`.
 
 ### The Sidecar app
 - A browser-based app, served by Sidecar itself, for setting it up and keeping an eye on it on any system: providers, presets, a playground with compare, sessions, usage, project code and settings.
