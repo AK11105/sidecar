@@ -13,9 +13,9 @@ func TestStable(t *testing.T) {
 		in, want string
 		ex       func(string) bool
 	}{
-		{"/opt/homebrew/Cellar/sidecar/0.2.0/bin/sidecar", "/opt/homebrew/opt/sidecar/bin/sidecar", yes},
-		{"/opt/homebrew/Cellar/sidecar/0.2.0/bin/sidecar", "/opt/homebrew/Cellar/sidecar/0.2.0/bin/sidecar", no},
-		{"/home/me/scoop/apps/sidecar/0.2.0/sidecar.exe", "/home/me/scoop/apps/sidecar/current/sidecar.exe", yes},
+		{"/opt/homebrew/Cellar/sidecar/1.0.0/bin/sidecar", "/opt/homebrew/opt/sidecar/bin/sidecar", yes},
+		{"/opt/homebrew/Cellar/sidecar/1.0.0/bin/sidecar", "/opt/homebrew/Cellar/sidecar/1.0.0/bin/sidecar", no},
+		{"/home/me/scoop/apps/sidecar/1.0.0/sidecar.exe", "/home/me/scoop/apps/sidecar/current/sidecar.exe", yes},
 		{"/home/me/scoop/apps/sidecar/current/sidecar.exe", "/home/me/scoop/apps/sidecar/current/sidecar.exe", yes},
 		{"/usr/local/bin/sidecar", "/usr/local/bin/sidecar", yes},
 	}

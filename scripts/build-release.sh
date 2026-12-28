@@ -2,7 +2,7 @@
 # Builds Sidecar's command-line archives into dist/: one for each system
 # that the install scripts, Homebrew and Scoop use. scripts/build-installers.sh
 # then builds the downloads most people want from these.
-# Usage: scripts/build-release.sh v0.2.0
+# Usage: scripts/build-release.sh v1.0.0
 set -eu
 VERSION="${1:?usage: build-release.sh <version>}"
 rm -rf dist && mkdir -p dist

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes Sidecar's package-manager files for a release, from its checksums.
 
-    scripts/package-managers.py v0.2.0 dist/checksums.txt
+    scripts/package-managers.py v1.0.0 dist/checksums.txt
 
 - Formula/sidecar.rb: a Homebrew formula. This repo doubles as a tap:
     brew tap AK11105/sidecar https://github.com/AK11105/sidecar && brew install sidecar
@@ -30,7 +30,7 @@ def main():
     url "{url("sidecar_darwin_universal.tar.gz")}"
     sha256 "{sums["sidecar_darwin_universal.tar.gz"]}"
   end'''
-    else:  # releases before 0.2.0 had a Mac download for each processor
+    else:  # releases before 1.0.0 had a Mac download for each processor
         mac = f'''  on_macos do
     on_arm do
       url "{url("sidecar_darwin_arm64.tar.gz")}"
