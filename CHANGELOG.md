@@ -9,7 +9,8 @@ Sidecar now has an app. Open **Sidecar** from your Start menu, Applications fold
 Already on 0.1.0? Run the install command again to update, then `sidecar app`. Or download the new installer for your system.
 
 ### Installers
-- Download Sidecar like any other app: a setup for Windows, a disk image for macOS, and an AppImage, .deb and .rpm for Linux, on every release.
+- Download Sidecar like any other app: a setup for Windows, one disk image for any Mac, and an AppImage and .deb for Linux, on every release.
+- Each release has one clear download per system, and one Mac download that works on Apple silicon and Intel. The few `sidecar_*` archives left are for the install scripts, Homebrew and Scoop.
 - Install with Homebrew (`brew tap AK11105/sidecar https://github.com/AK11105/sidecar && brew install sidecar`) or Scoop (`scoop bucket add sidecar https://github.com/AK11105/sidecar; scoop install sidecar`).
 - The app installs Claude Code and Codex for you if they're missing, by running their official installers in a terminal window you can watch, and starts their own sign-in. Sidecar never sees your login.
 - Sidecar finds Claude Code and Codex even when they were installed after it started.

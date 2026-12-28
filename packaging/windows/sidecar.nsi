@@ -1,5 +1,5 @@
 ; Windows installer for Sidecar. Built on Linux or Windows with makensis:
-;   makensis -DVERSION=0.2.0 -DARCH=amd64 -DSRC=<folder with sidecar.exe> -DOUT=<setup.exe> packaging/windows/sidecar.nsi
+;   makensis -DVERSION=0.2.0 -DSRC=<folder with sidecar.exe> -DOUT=<setup.exe> packaging/windows/sidecar.nsi
 ; It installs for the current user only, so it needs no administrator rights.
 
 Unicode true
@@ -12,9 +12,6 @@ ManifestDPIAware true
 !endif
 !ifndef NUMVER
   !define NUMVER ${VERSION}
-!endif
-!ifndef ARCH
-  !define ARCH amd64
 !endif
 
 Name "Sidecar"
@@ -33,7 +30,6 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
-!include "x64.nsh"
 
 !define MUI_ICON "${SRC}\sidecar.ico"
 !define MUI_UNICON "${SRC}\sidecar.ico"
@@ -66,13 +62,6 @@ VIAddVersionKey "LegalCopyright" "MIT License"
   Pop $0
 !macroend
 
-Function .onInit
-  ${If} "${ARCH}" == "amd64"
-  ${AndIfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "This Sidecar setup is for 64-bit Windows."
-    Abort
-  ${EndIf}
-FunctionEnd
 
 Section "Sidecar" SecMain
   SectionIn RO

@@ -27,10 +27,16 @@ else
   base="https://github.com/$REPO/releases/latest/download"
 fi
 asset="sidecar_${os}_${arch}.tar.gz"
+# From 0.2.0, one Mac download works on Apple silicon and Intel.
+[ "$os" = darwin ] && asset="sidecar_darwin_universal.tar.gz"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
 say "Downloading $asset..."
-curl -fsSL "$base/$asset" -o "$tmp/$asset" || fail "download failed from $base/$asset. Check your connection, or that the version exists."
+if ! curl -fsSL "$base/$asset" -o "$tmp/$asset"; then
+  # Versions before 0.2.0 had a Mac download for each processor.
+  [ "$os" = darwin ] && asset="sidecar_${os}_${arch}.tar.gz" && curl -fsSL "$base/$asset" -o "$tmp/$asset" ||
+    fail "download failed from $base/$asset. Check your connection, or that the version exists."
+fi
 curl -fsSL "$base/checksums.txt" -o "$tmp/checksums.txt" || fail "could not download checksums.txt."
 want="$(grep " $asset\$" "$tmp/checksums.txt" | cut -d' ' -f1)"
 if command -v sha256sum >/dev/null 2>&1; then got="$(sha256sum "$tmp/$asset" | cut -d' ' -f1)"
