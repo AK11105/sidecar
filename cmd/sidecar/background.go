@@ -3,8 +3,8 @@ package main
 import (
 	"errors"
 	"fmt"
+	"github.com/AK11105/sidecar/internal/selfpath"
 	"net/http"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -35,12 +35,9 @@ func callTimeout(method, path string, d time.Duration) (*http.Response, error) {
 
 // startBackground starts `sidecar serve --background` with no terminal.
 func startBackground() error {
-	exe, err := os.Executable()
+	exe, err := selfpath.Exe()
 	if err != nil {
 		return err
-	}
-	if p, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = p
 	}
 	cmd := exec.Command(exe, "serve", "--background")
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, nil, nil

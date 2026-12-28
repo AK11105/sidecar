@@ -5,6 +5,7 @@ package service
 
 import (
 	"fmt"
+	"github.com/AK11105/sidecar/internal/selfpath"
 	"os"
 	"os/exec"
 	"path"
@@ -90,11 +91,8 @@ func xmlEscape(s string) string {
 
 // Install sets Sidecar to start at login and starts it now.
 func Install() error {
-	exe, err := os.Executable()
+	exe, err := selfpath.Exe()
 	if err != nil {
-		return err
-	}
-	if exe, err = filepath.EvalSymlinks(exe); err != nil {
 		return err
 	}
 	home, err := os.UserHomeDir()

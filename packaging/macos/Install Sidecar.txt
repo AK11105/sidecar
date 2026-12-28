@@ -1,0 +1,15 @@
+Install Sidecar
+
+1. Drag Sidecar into the Applications folder.
+2. Open Sidecar from Applications. It opens in your browser.
+
+The first time, macOS may say it can't check Sidecar for malicious software,
+because Sidecar isn't signed with a paid Apple developer certificate. To open
+it anyway: open System Settings, go to Privacy & Security, scroll down and
+click Open Anyway next to Sidecar, then confirm.
+
+If macOS still won't open it, run this once in Terminal:
+
+  xattr -dr com.apple.quarantine /Applications/Sidecar.app
+
+Sidecar is free and open source: https://github.com/AK11105/sidecar

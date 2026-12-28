@@ -65,6 +65,8 @@ Listens on this computer only, needs a token, never reads your logins.
 
 ## Install
 
+[Download Sidecar](install.md) for Windows, macOS or Linux, or install it with Homebrew or Scoop. Developers can use one line:
+
 === "macOS and Linux"
 
     ```sh
@@ -76,14 +78,6 @@ Listens on this computer only, needs a token, never reads your logins.
     ```powershell
     irm https://raw.githubusercontent.com/AK11105/sidecar/main/install.ps1 | iex
     ```
-
-=== "From source"
-
-    ```sh
-    go install github.com/AK11105/sidecar/cmd/sidecar@latest
-    ```
-
-The scripts download the latest [release](https://github.com/AK11105/sidecar/releases), check its checksum and put `sidecar` on your PATH.
 
 ## Get started
 

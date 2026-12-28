@@ -1,0 +1,67 @@
+name: installers
+on:
+  push:
+    branches: [main]
+  pull_request:
+env:
+  APPIMAGE_EXTRACT_AND_RUN: "1"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: scripts/install-packaging-tools.sh
+      - run: scripts/build-release.sh v0.0.0-test
+      - run: PATH="$PATH:$(go env GOPATH)/bin" scripts/build-installers.sh v0.0.0-test
+      - name: Install the .deb and run it
+        run: |
+          sudo dpkg -i dist/sidecar_linux_amd64.deb
+          sidecar version
+          test -f /usr/share/applications/sidecar.desktop
+          sudo dpkg -r sidecar
+      - name: Run the AppImage
+        run: |
+          dist/Sidecar-linux-x86_64.AppImage version
+          HOME="$(mktemp -d)" dist/Sidecar-linux-x86_64.AppImage shortcut install
+      - name: Check the disk images
+        run: |
+          for f in dist/Sidecar-macos-*.dmg; do
+            isoinfo -R -l -i "$f" | grep -q "Applications -> /Applications"
+            isoinfo -R -l -i "$f" | grep -A2 "/Sidecar.app/Contents/MacOS/" | grep -q "rwxr-xr-x"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: dist/Sidecar-Setup-windows-amd64.exe
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-setup
+      - name: Install, check and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Start-Process -Wait -FilePath .\Sidecar-Setup-windows-amd64.exe -ArgumentList "/S"
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\sidecar"
+          & "$dir\sidecar.exe" version
+          $link = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Sidecar.lnk"
+          if (-not (Test-Path $link)) { throw "no Start menu shortcut" }
+          $path = [Environment]::GetEnvironmentVariable("Path", "User")
+          if (-not ($path -split ";" -contains $dir)) { throw "not on PATH: $path" }
+          schtasks /Query /TN Sidecar | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "start at login wasn't set up" }
+          if (-not (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Sidecar" -ErrorAction SilentlyContinue)) { throw "not in Installed apps" }
+          Start-Process -Wait -FilePath "$dir\Uninstall Sidecar.exe" -ArgumentList "/S", "_?=$dir"
+          if (Test-Path "$dir\sidecar.exe") { throw "uninstall left sidecar.exe" }
+          if (Test-Path $link) { throw "uninstall left the shortcut" }
+          $path = [Environment]::GetEnvironmentVariable("Path", "User")
+          if ($path -split ";" -contains $dir) { throw "uninstall left PATH" }
+          schtasks /Query /TN Sidecar 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) { throw "uninstall left the login task" }
+          Write-Host "Setup installs and uninstalls cleanly."

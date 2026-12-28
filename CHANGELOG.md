@@ -6,7 +6,14 @@ All notable changes to Sidecar are listed here. Versions follow [semantic versio
 
 Sidecar now has an app. Open **Sidecar** from your Start menu, Applications folder or app menu, or run `sidecar app`, and set it up, try prompts and keep an eye on it in your browser. It runs in the background, so there's no terminal to keep open. The CLI still does everything it did.
 
-Already on 0.1.0? Run the install command again to update, then `sidecar app`.
+Already on 0.1.0? Run the install command again to update, then `sidecar app`. Or download the new installer for your system.
+
+### Installers
+- Download Sidecar like any other app: a setup for Windows, a disk image for macOS, and an AppImage, .deb and .rpm for Linux, on every release.
+- Install with Homebrew (`brew tap AK11105/sidecar https://github.com/AK11105/sidecar && brew install sidecar`) or Scoop (`scoop bucket add sidecar https://github.com/AK11105/sidecar; scoop install sidecar`).
+- The app installs Claude Code and Codex for you if they're missing, by running their official installers in a terminal window you can watch, and starts their own sign-in. Sidecar never sees your login.
+- Sidecar finds Claude Code and Codex even when they were installed after it started.
+- Starting at login and app shortcuts keep working after a Homebrew or Scoop update, and from an AppImage.
 
 ### The Sidecar app
 - A browser-based app, served by Sidecar itself, for setting it up and keeping an eye on it on any system: providers, presets, a playground with compare, sessions, usage, project code and settings.

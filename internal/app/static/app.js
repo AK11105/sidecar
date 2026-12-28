@@ -306,20 +306,49 @@ function exampleModel(a) { return { "claude-code": "sonnet", codex: "default" }[
 
 function cliCard(title, type, cls, blurb, info) {
   const exists = S.cfg.adapters.some((a) => a.type === type);
+  const tool = type === "codex" ? "codex" : "claude";
+  const again = h("button", { class: "b sm", onclick: (e) => busy(e.currentTarget, async () => { render(); }) }, "Check again");
   let state, action = null;
   if (exists) state = h("span", { class: "pill ok" }, "Added");
   else if (!info.found) {
     state = h("span", { class: "pill" }, "Not installed");
-    action = h("div", { class: "hint" }, type === "codex" ? h("span", {}, "Install it with ", h("code", {}, info.install), ", sign in with ", h("code", {}, "codex login"), ", then come back.")
-      : h("span", {}, "Install Claude Code from ", h("a", { href: info.install, target: "_blank", rel: "noopener" }, "code.claude.com"), ", run ", h("code", {}, "claude"), " once to sign in, then come back."));
+    action = h("div", { class: "stack" },
+      h("div", { class: "hint" }, "Sidecar can run " + title + "'s official installer for you, in a terminal window you can watch."),
+      h("div", { class: "row" },
+        h("button", { class: "b primary", onclick: (e) => busy(e.currentTarget, () => runTool(tool, "install", title)) }, "Install " + title),
+        again),
+      cmdLine(info.install));
   } else {
     state = info.signed_in ? h("span", { class: "pill ok" }, "Found · signed in") : h("span", { class: "pill warn" }, "Found · not signed in");
     action = h("div", { class: "stack" },
-      info.signed_in ? null : h("div", { class: "hint" }, "Sign in first: run ", h("code", {}, info.sign_in), " in a terminal. You can add it now and sign in after."),
-      h("button", { class: "b primary", onclick: () => addCli(title, type, info) }, "Add " + title));
+      info.signed_in ? null : h("div", { class: "hint" }, "Sign in with your " + (type === "codex" ? "ChatGPT" : "Claude") + " account first. " + title + " does this itself, in your browser; Sidecar never sees your login."),
+      h("div", { class: "row" },
+        info.signed_in ? null : h("button", { class: "b", onclick: (e) => busy(e.currentTarget, () => runTool(tool, "signin", title)) }, "Sign in"),
+        info.signed_in ? null : again,
+        h("button", { class: "b primary", onclick: () => addCli(title, type, info) }, "Add " + title)));
   }
   return h("div", { class: "card" }, h("div", { class: "prov" }, h("div", { class: "logo " + cls }, title.slice(0, 2).toUpperCase()),
     h("div", { class: "body stack" }, h("div", { class: "row between" }, h("h3", { style: "margin:0" }, title), state), h("div", { class: "muted small" }, blurb), action)));
+}
+
+function cmdLine(cmd) {
+  return h("div", { class: "secret small" }, h("code", {}, cmd), h("button", { class: "b sm", onclick: () => copy(cmd, "Command") }, "Copy"));
+}
+
+// runTool opens a terminal window running the tool's own installer or sign-in.
+async function runTool(tool, action, title) {
+  const r = (await api("POST", "/sidecar/admin/tools/" + tool + "/" + action)).data;
+  if (r.opened) {
+    toast(action === "install" ? "A terminal window opened with " + title + "'s installer. When it finishes, press Check again."
+      : "A terminal window opened. Sign in there, then press Check again.");
+    return;
+  }
+  modal(action === "install" ? "Install " + title : "Sign in to " + title,
+    h("div", { class: "stack" },
+      h("p", { class: "muted" }, "Sidecar couldn't open a terminal window here, so run this in a terminal yourself:"),
+      cmdLine(r.command),
+      h("p", { class: "muted small" }, "Then come back and press Check again.")),
+    (close) => [h("button", { class: "b primary", onclick: close }, "OK")]);
 }
 
 function addCli(title, type, info) {

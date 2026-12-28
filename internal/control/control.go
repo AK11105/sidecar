@@ -9,9 +9,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/AK11105/sidecar/internal/prereq"
 	"net/http"
 	"os"
-	"os/exec"
 	"regexp"
 	"sort"
 	"strconv"
@@ -122,6 +122,7 @@ func (c *Control) Handler() http.Handler {
 	m.HandleFunc("POST /sidecar/admin/token/rotate", c.rotateToken)
 	m.HandleFunc("GET /sidecar/admin/service", c.getService)
 	m.HandleFunc("PUT /sidecar/admin/service", c.putService)
+	m.HandleFunc("POST /sidecar/admin/tools/{name}/{action}", c.toolAction)
 	m.HandleFunc("POST /sidecar/admin/restart", c.restart)
 	m.HandleFunc("POST /sidecar/admin/shutdown", c.shutdown)
 	return m
@@ -286,9 +287,9 @@ func (c *Control) putAdapter(w http.ResponseWriter, r *http.Request) {
 			if a.Type == "codex" {
 				bin = "codex"
 			}
-			p, err := exec.LookPath(bin)
-			if err != nil {
-				fail(w, http.StatusBadRequest, fmt.Sprintf("%s isn't installed on this computer, or isn't on the PATH Sidecar sees. Install it, or give its full path.", bin))
+			p, ok := prereq.Find(bin)
+			if !ok {
+				fail(w, http.StatusBadRequest, fmt.Sprintf("%s isn't installed on this computer, or Sidecar can't find it. Install it, or give its full path.", bin))
 				return
 			}
 			a.Path = p
@@ -477,6 +478,7 @@ type cliInfo struct {
 	Terms    string `json:"terms"`
 	SignIn   string `json:"sign_in"`
 	Install  string `json:"install"`
+	Docs     string `json:"docs"`
 }
 
 func (c *Control) detect(w http.ResponseWriter, r *http.Request) {
@@ -491,9 +493,10 @@ func (c *Control) detect(w http.ResponseWriter, r *http.Request) {
 		}
 		return false
 	}
-	find := func(bin, typ, terms, signIn, install string) cliInfo {
-		ci := cliInfo{Added: added(typ), Terms: strings.TrimSpace(terms), SignIn: signIn, Install: install}
-		if p, err := exec.LookPath(bin); err == nil {
+	find := func(bin, typ, terms string) cliInfo {
+		t, _ := prereq.Get(bin)
+		ci := cliInfo{Added: added(typ), Terms: strings.TrimSpace(terms), SignIn: t.SignInCommand(), Install: t.InstallCommand(), Docs: t.Docs}
+		if p, ok := prereq.Find(bin); ok {
 			ci.Found, ci.Path = true, p
 			ci.SignedIn = setup.SignedIn(p, bin)
 		}
@@ -505,11 +508,11 @@ func (c *Control) detect(w http.ResponseWriter, r *http.Request) {
 	wg.Add(4)
 	go func() {
 		defer wg.Done()
-		claude = find("claude", "claude-code", setup.AnthropicRule, "claude", "https://code.claude.com/docs")
+		claude = find("claude", "claude-code", setup.AnthropicRule)
 	}()
 	go func() {
 		defer wg.Done()
-		codex = find("codex", "codex", setup.OpenAIRule, "codex login", "npm install -g @openai/codex")
+		codex = find("codex", "codex", setup.OpenAIRule)
 	}()
 	go func() { defer wg.Done(); ollama = setup.Reachable("http://127.0.0.1:11434/v1/models") }()
 	go func() { defer wg.Done(); lmstudio = setup.Reachable("http://127.0.0.1:1234/v1/models") }()
@@ -521,6 +524,41 @@ func (c *Control) detect(w http.ResponseWriter, r *http.Request) {
 		"lmstudio":    map[string]any{"found": lmstudio, "base_url": "http://127.0.0.1:1234/v1"},
 	})
 }
+
+// toolAction opens a terminal window that runs Claude Code's or Codex's own
+// installer or sign-in. Only these fixed, official commands can run, and the
+// person sees and answers them in that window. Sidecar never touches the login.
+func (c *Control) toolAction(w http.ResponseWriter, r *http.Request) {
+	t, ok := prereq.Get(r.PathValue("name"))
+	if !ok {
+		fail(w, http.StatusNotFound, "Sidecar can only help install Claude Code (claude) or Codex (codex).")
+		return
+	}
+	var err error
+	var show string
+	switch r.PathValue("action") {
+	case "install":
+		show = t.InstallCommand()
+		err = openInstall(t)
+	case "signin":
+		show = t.SignInCommand()
+		err = openSignIn(t, "")
+	default:
+		fail(w, http.StatusNotFound, "Unknown action. Use install or signin.")
+		return
+	}
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]any{"opened": false, "command": show, "message": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"opened": true, "command": show})
+}
+
+// Swapped out in tests, so they don't open windows.
+var (
+	openInstall = prereq.OpenInstall
+	openSignIn  = prereq.OpenSignIn
+)
 
 // ---- usage, logs, cache, token ----
 

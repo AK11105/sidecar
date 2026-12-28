@@ -1,0 +1,26 @@
+# Builds Sidecar's .deb and .rpm. Used by scripts/build-installers.sh.
+name: sidecar
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: devel
+priority: optional
+maintainer: Sidecar <https://github.com/AK11105/sidecar>
+description: |
+  Use the AI plans you already pay for, from your own code.
+  Sidecar is a local gateway that serves Claude Code, Codex and
+  OpenAI-compatible models as an API on your own computer.
+vendor: Sidecar
+homepage: https://github.com/AK11105/sidecar
+license: MIT
+contents:
+  - src: .pkg/sidecar
+    dst: /usr/bin/sidecar
+    file_info:
+      mode: 0755
+  - src: packaging/linux/sidecar.desktop
+    dst: /usr/share/applications/sidecar.desktop
+  - src: internal/shortcut/icons/sidecar.png
+    dst: /usr/share/icons/hicolor/256x256/apps/sidecar.png
+  - src: LICENSE
+    dst: /usr/share/doc/sidecar/copyright
