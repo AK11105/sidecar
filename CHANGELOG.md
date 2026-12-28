@@ -15,6 +15,9 @@ Already on 0.1.0? Run the install command again to update, then `sidecar app`. O
 - Sidecar finds Claude Code and Codex even when they were installed after it started.
 - Starting at login and app shortcuts keep working after a Homebrew or Scoop update, and from an AppImage.
 
+### A new look
+- A new logo: a block with a smaller one bolted to its side, on the app, the installers, the docs and the launch film.
+
 ### The Sidecar app
 - A browser-based app, served by Sidecar itself, for setting it up and keeping an eye on it on any system: providers, presets, a playground with compare, sessions, usage, project code and settings.
 - Providers found on your computer (Claude Code, Codex, Ollama, LM Studio) are added with a click.
