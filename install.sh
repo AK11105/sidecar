@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Installs the latest Sidecar on macOS or Linux.
 #   curl -fsSL https://raw.githubusercontent.com/AK11105/sidecar/main/install.sh | sh
-# Set SIDECAR_VERSION=v0.1.0 to pick a version, or SIDECAR_INSTALL_DIR to pick a folder.
+# Set SIDECAR_VERSION=v1.0.0 to pick a version, or SIDECAR_INSTALL_DIR to pick a folder.
 set -eu
 REPO="AK11105/sidecar"
 say() { printf '%s\n' "$*"; }

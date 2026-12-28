@@ -1,6 +1,6 @@
 # Installs the latest Sidecar on Windows.
 #   irm https://raw.githubusercontent.com/AK11105/sidecar/main/install.ps1 | iex
-# Set $env:SIDECAR_VERSION = "v0.1.0" first to pick a version.
+# Set $env:SIDECAR_VERSION = "v1.0.0" first to pick a version.
 $ErrorActionPreference = "Stop"
 $repo = "AK11105/sidecar"
 # One download for all of Windows: on ARM, Windows runs it through its built-in x64 emulation.

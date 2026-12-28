@@ -10,7 +10,7 @@
 <p align="center">Sidecar turns the AI plans you already pay for into a local API,<br>so your projects don't need a separate API bill.</p>
 
 <p align="center">
-  <a href="https://github.com/AK11105/sidecar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AK11105/sidecar?style=flat-square&color=C2410C&label=release"></a>
+  <a href="https://github.com/AK11105/sidecar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AK11105/sidecar?style=flat-square&color=FF6B3D&label=release"></a>
   <a href="https://github.com/AK11105/sidecar/actions/workflows/test.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/AK11105/sidecar/test.yml?branch=main&style=flat-square&label=tests"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/AK11105/sidecar?style=flat-square&color=0B1026"></a>
   <img alt="Windows, macOS and Linux" src="https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-0B1026?style=flat-square">
