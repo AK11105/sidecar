@@ -34,6 +34,12 @@ func icon(name string) []byte {
 var appAddress string
 
 func main() {
+	// The window takes no arguments. If it is ever started as the sidecar
+	// command, stop rather than start another window.
+	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-psn_") {
+		fmt.Fprintln(os.Stderr, "sidecar-app opens Sidecar's window and takes no arguments; the command is sidecar")
+		os.Exit(2)
+	}
 	// A second launch, from the Start menu or the dock, shows the window that
 	// is already open rather than opening another.
 	if askRunningToShow() {
@@ -55,25 +61,33 @@ func main() {
 	}
 }
 
-// cli finds the sidecar command that came with this window: next to it, in
-// Resources/bin inside Sidecar.app, then on PATH.
+// cli finds the sidecar command that came with this window: in
+// Resources/bin inside Sidecar.app, next to it, then on PATH. It never
+// returns this program, which macOS's case-blind disk would find as
+// "sidecar" next to Contents/MacOS/Sidecar.
 func cli() string {
 	name := "sidecar"
 	if runtime.GOOS == "windows" {
 		name = "sidecar.exe"
 	}
-	if exe, err := os.Executable(); err == nil {
-		if real, err := filepath.EvalSymlinks(exe); err == nil {
-			exe = real
-		}
-		dir := filepath.Dir(exe)
-		for _, p := range []string{filepath.Join(dir, name), filepath.Join(dir, "..", "Resources", "bin", name)} {
-			if st, err := os.Stat(p); err == nil && !st.IsDir() {
+	self, _ := os.Executable()
+	if real, err := filepath.EvalSymlinks(self); err == nil {
+		self = real
+	}
+	selfInfo, _ := os.Stat(self)
+	isSelf := func(p string) bool {
+		st, err := os.Stat(p)
+		return err == nil && selfInfo != nil && os.SameFile(st, selfInfo)
+	}
+	if self != "" {
+		dir := filepath.Dir(self)
+		for _, p := range []string{filepath.Join(dir, "..", "Resources", "bin", name), filepath.Join(dir, name)} {
+			if st, err := os.Stat(p); err == nil && !st.IsDir() && !isSelf(p) {
 				return p
 			}
 		}
 	}
-	if p, err := exec.LookPath(name); err == nil {
+	if p, err := exec.LookPath(name); err == nil && !isSelf(p) {
 		return p
 	}
 	return name

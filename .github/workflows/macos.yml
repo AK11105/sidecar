@@ -56,7 +56,7 @@ jobs:
           for i in $(seq 1 40); do "$app/Resources/bin/sidecar" status >/dev/null 2>&1 && break; sleep 1; done
           sleep 8
           screencapture -x window-macos.png || true
-          pgrep -f "Sidecar.app/Contents/MacOS/Sidecar"
+          ps -axo pid,command | grep -i "[s]idecar"
           "$app/Resources/bin/sidecar" status
           # Opening it again shows the same window.
           "$app/Resources/bin/sidecar" app
