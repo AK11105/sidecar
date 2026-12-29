@@ -22,7 +22,9 @@ func show(url string) error {
 	return nil
 }
 
-func hide(c *exec.Cmd) { c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} }
+func hide(c *exec.Cmd) {
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000}
+}
 
 func fail(err error) {
 	t, _ := syscall.UTF16PtrFromString("Sidecar")
