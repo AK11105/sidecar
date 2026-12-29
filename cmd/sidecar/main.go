@@ -77,7 +77,7 @@ func main() {
 	case "stop":
 		err = stopCmd()
 	case "app", "ui", "open":
-		err = appCmd()
+		err = appCmd(args)
 	case "shortcut":
 		err = shortcutCmd(args)
 	case "setup":
@@ -140,7 +140,7 @@ func main() {
 func noArgs() {
 	if launchedFromDesktop() {
 		// Double-clicked rather than run in a terminal: open the app.
-		if err := appCmd(); err != nil {
+		if err := appCmd(nil); err != nil {
 			fmt.Fprintln(os.Stderr, "sidecar:", err)
 			fmt.Fprint(os.Stderr, "\nPress Enter to close.")
 			fmt.Scanln()
