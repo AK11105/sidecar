@@ -19,7 +19,7 @@ On Fedora and other distributions, use the AppImage. On Linux with an ARM proces
 
 === "macOS"
 
-    Open the disk image and drag **Sidecar** into **Applications**, then open it from there. It opens in your browser.
+    Open the disk image and drag **Sidecar** into **Applications**, then open it from there. It opens in its own window and stays in the menu bar when you close it.
 
 === "Linux"
 

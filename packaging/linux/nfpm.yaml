@@ -13,9 +13,16 @@ description: |
 vendor: Sidecar
 homepage: https://github.com/AK11105/sidecar
 license: MIT
+# The window needs WebKitGTK; without it, Sidecar opens in the browser.
+recommends:
+  - libwebkit2gtk-4.1-0
 contents:
   - src: .pkg/sidecar
     dst: /usr/bin/sidecar
+    file_info:
+      mode: 0755
+  - src: .pkg/sidecar-app
+    dst: /usr/bin/sidecar-app
     file_info:
       mode: 0755
   - src: packaging/linux/sidecar.desktop

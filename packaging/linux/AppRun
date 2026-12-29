@@ -1,9 +1,13 @@
 #!/bin/sh
 # Sidecar's AppImage. Opened with no arguments, as from a file manager, it adds
-# Sidecar to your app menu and opens the app. With arguments it is the CLI.
+# Sidecar to your app menu and opens the app in its window, or in the browser
+# where the window can't open. With arguments it is the CLI.
 here="$(dirname "$(readlink -f "$0")")"
 if [ $# -eq 0 ]; then
   "$here/usr/bin/sidecar" shortcut install >/dev/null 2>&1 || true
   exec "$here/usr/bin/sidecar" app
+fi
+if [ "$1" = window ]; then
+  exec "$here/usr/bin/sidecar-app"
 fi
 exec "$here/usr/bin/sidecar" "$@"

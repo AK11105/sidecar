@@ -21,6 +21,9 @@ sidecar selftest        # ten checks against the running Sidecar, every endpoint
 - **The app asks for a token**: open it with `sidecar app`, or from Sidecar in your apps, which signs you in. Or paste the token from `sidecar token`.
 - **"That token didn't work"**: the token was changed, perhaps with **Make a new token**. Open the app again with `sidecar app`.
 - **The browser didn't open**: go to `http://127.0.0.1:8788/app/` yourself.
+- **The Sidecar window doesn't open on Linux**: it needs WebKitGTK. Install `libwebkit2gtk-4.1-0` (Debian, Ubuntu) or `webkit2gtk4.1` (Fedora). Until then, Sidecar opens in your browser.
+- **The Sidecar window doesn't open on Windows**: it needs Microsoft Edge WebView2, which comes with Windows 10 and 11. If it was removed, Sidecar says so and opens in your browser; installing WebView2 from Microsoft brings the window back.
+- **There's no Sidecar icon in the tray on Linux**: your desktop doesn't show StatusNotifier icons. On GNOME, the AppIndicator extension adds them.
 - **Sidecar isn't in my apps menu**: run `sidecar shortcut install`. On macOS it goes in the Applications folder inside your home folder.
 - **"Start when I log in" fails on Linux**: that needs a systemd user session, which some systems and containers don't have. Add `sidecar start` to your desktop's startup applications instead.
 

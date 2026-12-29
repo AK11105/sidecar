@@ -81,7 +81,7 @@ Listens on this computer only, needs a token, never reads your logins.
 
 ## Get started
 
-Open **Sidecar** from your Start menu, Applications folder or app menu, or run `sidecar app`. The [Sidecar app](app.md) opens in your browser, finds what's on your computer, and adds it with a click. Sidecar keeps running in the background after you close it.
+Open **Sidecar** from your Start menu, Applications folder or app menu, or run `sidecar app`. The [Sidecar app](app.md) opens in its own window, finds what's on your computer, and adds it with a click. Sidecar keeps running in the background after you close it, and you can also open it in your browser.
 
 Prefer the terminal? The CLI does everything the app does:
 

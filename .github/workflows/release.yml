@@ -7,7 +7,25 @@ concurrency:
 permissions:
   contents: write
 jobs:
+  # The Mac window can only be built on a Mac. If GitHub has no Mac to run
+  # this, the release still goes out, and its Mac app opens in the browser.
+  mac-window:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: scripts/build-desktop.sh darwin dist/sidecar-app "${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sidecar-app-macos
+          path: dist/sidecar-app
   release:
+    needs: mac-window
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -17,10 +35,15 @@ jobs:
       - run: go test ./...
       - run: scripts/install-packaging-tools.sh
       - run: scripts/build-release.sh "${GITHUB_REF_NAME}"
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: sidecar-app-macos
+          path: mac
       - name: Build the installers
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: scripts/build-installers.sh "${GITHUB_REF_NAME}"
+        run: MAC_WINDOW="$PWD/mac/sidecar-app" scripts/build-installers.sh "${GITHUB_REF_NAME}"
       # winget manifests are kept with the workflow run, not on the release,
       # ready to submit to microsoft/winget-pkgs.
       - name: Write the winget manifests

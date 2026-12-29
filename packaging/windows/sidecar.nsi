@@ -37,8 +37,7 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 !define MUI_WELCOMEPAGE_TITLE "Set up Sidecar"
 !define MUI_WELCOMEPAGE_TEXT "Sidecar turns the AI plans you already pay for into an API for your own code.$\r$\n$\r$\nIt installs just for you, so you don't need administrator rights. You'll find it in the Start menu as Sidecar, and as the sidecar command in new terminals."
 !define MUI_COMPONENTSPAGE_SMALLDESC
-!define MUI_FINISHPAGE_RUN "$INSTDIR\sidecar.exe"
-!define MUI_FINISHPAGE_RUN_PARAMETERS "app"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\sidecar-app.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open Sidecar"
 !define MUI_FINISHPAGE_LINK "Read the guide"
 !define MUI_FINISHPAGE_LINK_LOCATION "https://ak11105.github.io/sidecar/"
@@ -55,8 +54,6 @@ VIAddVersionKey "LegalCopyright" "MIT License"
 
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sidecar"
 
-; Adds or removes the install folder in the user's PATH. PowerShell's
-; SetEnvironmentVariable also tells open programs that PATH changed.
 ; Stops every Sidecar running from the install folder, including one that
 ; was still starting up when "sidecar stop" asked it to quit, so its file can
 ; be replaced or removed.
@@ -65,7 +62,7 @@ VIAddVersionKey "LegalCopyright" "MIT License"
     nsExec::Exec `"$INSTDIR\sidecar.exe" stop`
     Pop $0
   ${EndIf}
-  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process sidecar -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq '$INSTDIR\sidecar.exe' } | Stop-Process -Force -ErrorAction SilentlyContinue"`
+  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process sidecar, sidecar-app -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like '$INSTDIR\sidecar*.exe' } | Stop-Process -Force -ErrorAction SilentlyContinue"`
   Pop $0
   Sleep 500
 !macroend
@@ -88,6 +85,8 @@ VIAddVersionKey "LegalCopyright" "MIT License"
   ${Loop}
 !macroend
 
+; Adds or removes the install folder in the user's PATH. PowerShell's
+; SetEnvironmentVariable also tells open programs that PATH changed.
 !macro EditPath WHAT
   nsExec::Exec `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$d = '$INSTDIR'; $$p = [Environment]::GetEnvironmentVariable('Path', 'User'); if ($$p -eq $$null) { $$p = '' }; $$parts = @($$p -split ';' | Where-Object { $$_ -ne '' -and $$_ -ne $$d }); if ('${WHAT}' -eq 'add') { $$parts += $$d }; [Environment]::SetEnvironmentVariable('Path', ($$parts -join ';'), 'User')"`
   Pop $0
@@ -100,13 +99,14 @@ Section "Sidecar" SecMain
   ; Stop a running copy so its file can be replaced.
   !insertmacro StopSidecar
   File "${SRC}\sidecar.exe"
+  File "${SRC}\sidecar-app.exe"
   File "${SRC}\sidecar.ico"
   File "${SRC}\LICENSE"
   File "${SRC}\README.md"
   WriteUninstaller "$INSTDIR\Uninstall Sidecar.exe"
 
-  ; Start menu, opening the app. Minimised, as sidecar.exe is a console program.
-  CreateShortCut "$SMPROGRAMS\Sidecar.lnk" "$INSTDIR\sidecar.exe" "app" "$INSTDIR\sidecar.ico" 0 SW_SHOWMINIMIZED "" "Use your AI plans from your own code"
+  ; Start menu, opening the app in its own window.
+  CreateShortCut "$SMPROGRAMS\Sidecar.lnk" "$INSTDIR\sidecar-app.exe" "" "$INSTDIR\sidecar-app.exe" 0 SW_SHOWNORMAL "" "Use your AI plans from your own code"
 
   !insertmacro EditPath add
 
@@ -141,6 +141,9 @@ Section "Uninstall"
   !insertmacro EditPath remove
   Delete "$SMPROGRAMS\Sidecar.lnk"
   !insertmacro DeleteWithRetry "$INSTDIR\sidecar.exe"
+  !insertmacro DeleteWithRetry "$INSTDIR\sidecar-app.exe"
+  RMDir /r "$LOCALAPPDATA\Sidecar\WebView"
+  RMDir "$LOCALAPPDATA\Sidecar"
   Delete "$INSTDIR\sidecar.ico"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\README.md"

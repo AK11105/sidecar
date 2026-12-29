@@ -35,6 +35,7 @@ const usageText = `Sidecar: one local API in front of your AI plans and models.
 
 Getting started:
   sidecar app                    open the Sidecar app (starts Sidecar in the background)
+  sidecar app --browser          open the app in your browser instead of its own window
   sidecar setup                  connect your providers in the terminal instead
   sidecar examples               copy-paste code for curl, Python and JavaScript
 
