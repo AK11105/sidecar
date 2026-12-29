@@ -62,7 +62,9 @@ VIAddVersionKey "LegalCopyright" "MIT License"
     nsExec::Exec `"$INSTDIR\sidecar.exe" stop`
     Pop $0
   ${EndIf}
-  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process sidecar, sidecar-app -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like '$INSTDIR\sidecar*.exe' } | Stop-Process -Force -ErrorAction SilentlyContinue"`
+  ; Asks CIM rather than Get-Process, which can't see the path of a 64-bit
+  ; program from the 32-bit PowerShell that this setup starts.
+  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -like '$INSTDIR\sidecar*.exe' } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }"`
   Pop $0
   Sleep 500
 !macroend
