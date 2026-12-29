@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"github.com/AK11105/sidecar/internal/selfpath"
 	"net/http"
@@ -105,7 +106,10 @@ func stopCmd() error {
 	return nil
 }
 
-func appCmd() error {
+func appCmd(args []string) error {
+	fs := flag.NewFlagSet("app", flag.ExitOnError)
+	printURL := fs.Bool("print-url", false, "start Sidecar if needed and print the app's address instead of opening it (used by the Sidecar window)")
+	fs.Parse(args)
 	if _, err := ensureRunning(); err != nil {
 		return err
 	}
@@ -116,6 +120,10 @@ func appCmd() error {
 	// The token travels in the fragment, which browsers never send to a
 	// server; the app reads it once and removes it from the address bar.
 	url := base + "/app/#token=" + tok
+	if *printURL {
+		fmt.Println(url)
+		return nil
+	}
 	if err := openBrowser(url); err != nil {
 		fmt.Printf("Open this address in your browser:\n  %s/app/\nand paste your token from `sidecar token`.\n", base)
 		return nil
