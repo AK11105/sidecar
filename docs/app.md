@@ -1,16 +1,28 @@
 # The Sidecar app
 
-The Sidecar app lets you set up and run Sidecar without the terminal. It opens in your browser, works the same on Windows, macOS and Linux, and sits alongside the command line rather than replacing it. Everything you change in one shows up in the other.
+The Sidecar app lets you set up and run Sidecar without the terminal. It opens in a window of its own, works the same on Windows, macOS and Linux, and sits alongside the command line rather than replacing it. Everything you change in one shows up in the other.
 
 ## Open it
 
-- **From your apps:** the install script adds Sidecar to the Start menu on Windows, to `~/Applications` on macOS and to your app menu on Linux. Click it.
-- **From a terminal:** run `sidecar app`.
-- **On Windows:** double-clicking `sidecar.exe` opens the app too.
+There are three ways in, and they all show the same Sidecar:
 
-Opening the app starts Sidecar in the background if it isn't running, then opens `http://127.0.0.1:8788/app/` in your browser, already signed in. Closing the browser tab doesn't stop Sidecar, so your projects keep working.
+- **The Sidecar window:** open **Sidecar** from the Start menu on Windows, Applications on macOS, or your app menu on Linux, or run `sidecar app`. This is the default when you installed with the Windows setup, the Mac disk image, the AppImage or the .deb.
+- **Your browser:** run `sidecar app --browser`, pick **Open in browser** from Sidecar's tray icon, or go to `http://127.0.0.1:8788/app/`. The browser asks for your token the first time; `sidecar token` shows it.
+- **The command line:** every setting in the app is also a `sidecar` command. See [Commands](commands.md).
 
-If you installed Sidecar another way, run `sidecar shortcut install` once to add it to your apps.
+Opening the app starts Sidecar in the background if it isn't running, then shows the app, already signed in. Opening it again shows the window that's already open, rather than a second one.
+
+### The window and the tray icon
+
+Closing the window doesn't stop Sidecar. It keeps running, so your projects keep working, and its icon stays in the notification area on Windows or the menu bar on macOS. Its menu has **Open Sidecar**, **Open in browser** and **Quit Sidecar**. **Quit Sidecar** stops Sidecar too, like `sidecar stop`.
+
+On Linux the icon shows on desktops with a StatusNotifier tray, like KDE Plasma, or GNOME with the AppIndicator extension. On other desktops, closing the window closes it and Sidecar keeps running in the background; open Sidecar again to get the window back.
+
+Links to other sites, like these docs, open in your browser.
+
+The window uses the web view your system already has: Microsoft Edge WebView2 on Windows, which comes with Windows 10 and 11, Safari's WebKit on macOS, and WebKitGTK on Linux (`libwebkit2gtk-4.1-0` on Debian and Ubuntu). Where there isn't one, Sidecar opens in your browser instead.
+
+If you installed only the command line, with the install script, Homebrew, Scoop or an archive, `sidecar app` opens the app in your browser. Run `sidecar shortcut install` once to add it to your apps.
 
 ## What's in it
 

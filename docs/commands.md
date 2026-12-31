@@ -5,7 +5,8 @@ Everything the `sidecar` command can do. The [app](app.md) covers most of it wit
 
 | Command | What it does |
 | --- | --- |
-| `sidecar app` | open the Sidecar app, starting Sidecar if needed |
+| `sidecar app` | open the Sidecar app in its own window, starting Sidecar if needed (in your browser when there's no window) |
+| `sidecar app --browser` | open the Sidecar app in your browser instead |
 | `sidecar start` / `stop` | run in the background without a terminal, or stop it |
 | `sidecar setup` | connect providers in the terminal; safe to run again |
 | `sidecar serve` | run in this terminal |

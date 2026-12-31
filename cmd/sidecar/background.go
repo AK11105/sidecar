@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"github.com/AK11105/sidecar/internal/selfpath"
 	"net/http"
@@ -105,7 +106,19 @@ func stopCmd() error {
 	return nil
 }
 
-func appCmd() error {
+func appCmd(args []string) error {
+	fs := flag.NewFlagSet("app", flag.ExitOnError)
+	inBrowser := fs.Bool("browser", false, "open the app in your browser, not in Sidecar's own window")
+	printURL := fs.Bool("print-url", false, "start Sidecar if needed and print the app's address, with the token, instead of opening it")
+	fs.Parse(args)
+	if !*inBrowser && !*printURL {
+		if app := windowApp(); app != "" {
+			if err := openWindow(app); err == nil {
+				fmt.Println("Opened the Sidecar app. It's also at its address in your browser; see `sidecar app --browser`.")
+				return nil
+			}
+		}
+	}
 	if _, err := ensureRunning(); err != nil {
 		return err
 	}
@@ -116,11 +129,15 @@ func appCmd() error {
 	// The token travels in the fragment, which browsers never send to a
 	// server; the app reads it once and removes it from the address bar.
 	url := base + "/app/#token=" + tok
+	if *printURL {
+		fmt.Println(url)
+		return nil
+	}
 	if err := openBrowser(url); err != nil {
 		fmt.Printf("Open this address in your browser:\n  %s/app/\nand paste your token from `sidecar token`.\n", base)
 		return nil
 	}
-	fmt.Printf("Opened the Sidecar app at %s/app/\nSidecar keeps running in the background after you close it. Stop it with `sidecar stop`.\n", base)
+	fmt.Printf("Opened the Sidecar app in your browser at %s/app/\nSidecar keeps running in the background after you close it. Stop it with `sidecar stop`.\n", base)
 	return nil
 }
 

@@ -1,12 +1,19 @@
 name: macos
 # The tests on a Mac. GitHub's macOS runners are often in short supply, and a
 # job can wait a long time or be dropped, so this runs on its own: weekly, for
-# each release tag, and by hand. It doesn't hold up pull requests.
+# each release tag, by hand, and for pull requests that change the Mac window.
+# It doesn't hold up other pull requests.
 on:
   schedule:
     - cron: "17 4 * * 1"
   push:
     tags: ["v*"]
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "packaging/macos/**"
+      - "scripts/build-desktop.sh"
+      - ".github/workflows/macos.yml"
   workflow_dispatch:
 jobs:
   test:
@@ -24,3 +31,67 @@ jobs:
           sh -n install.sh
           SIDECAR_INSTALL_DIR="$RUNNER_TEMP/bin" sh install.sh
           "$RUNNER_TEMP/bin/sidecar" version
+  # Builds the Mac window, opens it, and makes a disk image to try.
+  window:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: scripts/build-desktop.sh darwin dist/sidecar-app
+      - run: lipo -archs dist/sidecar-app
+      - run: go vet . && go test .
+        working-directory: desktop
+      - name: Open the window
+        run: |
+          app="$RUNNER_TEMP/Sidecar.app/Contents"
+          mkdir -p "$app/MacOS" "$app/Resources/bin"
+          sed "s/@VERSION@/0.0.0/g" packaging/macos/Info.plist > "$app/Info.plist"
+          cp internal/shortcut/icons/Sidecar.icns "$app/Resources/"
+          cp dist/sidecar-app "$app/MacOS/Sidecar"
+          go build -o "$app/Resources/bin/sidecar" ./cmd/sidecar
+          open "$RUNNER_TEMP/Sidecar.app"
+          for i in $(seq 1 40); do "$app/Resources/bin/sidecar" status >/dev/null 2>&1 && break; sleep 1; done
+          sleep 8
+          screencapture -x window-macos.png || true
+          ps -axo pid,command | grep -i "[s]idecar"
+          "$app/Resources/bin/sidecar" status
+          # Opening it again shows the same window.
+          "$app/Resources/bin/sidecar" app
+          sleep 3
+          test "$(pgrep -f 'Sidecar.app/Contents/MacOS/Sidecar' | wc -l | tr -d ' ')" = 1
+          "$app/Resources/bin/sidecar" stop
+          pkill -f "Sidecar.app/Contents/MacOS/Sidecar" || true
+          echo "The Mac window opens."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sidecar-app-macos
+          path: |
+            dist/sidecar-app
+            window-macos.png
+          if-no-files-found: ignore
+  dmg:
+    needs: window
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v4
+        with:
+          name: sidecar-app-macos
+          path: mac
+      - run: scripts/install-packaging-tools.sh
+      - run: scripts/build-release.sh v0.0.0-test
+      - run: MAC_WINDOW=mac/dist/sidecar-app PATH="$PATH:$(go env GOPATH)/bin" scripts/build-installers.sh v0.0.0-test
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+      - run: isoinfo -R -l -i dist/Sidecar-macOS.dmg | grep -A3 "/Sidecar.app/Contents/MacOS/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-build-macos
+          path: dist/Sidecar-macOS.dmg

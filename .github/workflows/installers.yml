@@ -26,6 +26,35 @@ jobs:
         run: |
           dist/Sidecar-Linux.AppImage version
           HOME="$(mktemp -d)" dist/Sidecar-Linux.AppImage shortcut install
+      - name: Check the windows' code
+        working-directory: desktop
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet .
+          GOOS=windows CGO_ENABLED=0 go vet .
+          go test .
+      - name: Open the Linux window
+        run: |
+          sudo apt-get install -y -qq xvfb xdotool openbox imagemagick >/dev/null
+          cat > "$RUNNER_TEMP/window.sh" <<'SH'
+          set -eu
+          export HOME="$(mktemp -d)" DISPLAY=:90
+          Xvfb :90 -screen 0 1280x860x24 & sleep 1
+          openbox & sleep 1
+          dist/Sidecar-Linux.AppImage app
+          for i in $(seq 1 30); do xdotool search --onlyvisible --name '^Sidecar$' >/dev/null && break; sleep 1; done
+          sleep 5
+          import -window root window-linux.png
+          test "$(xdotool search --onlyvisible --name '^Sidecar$' | wc -l)" = 1 || { echo "no Sidecar window"; exit 1; }
+          # Opening it again shows the same window.
+          dist/Sidecar-Linux.AppImage app
+          sleep 3
+          test "$(pgrep -fc 'usr/bin/sidecar-app')" = 1 || { echo "a second window opened"; exit 1; }
+          dist/Sidecar-Linux.AppImage stop
+          pkill -f usr/bin/sidecar-app || true
+          echo "The Linux window opens."
+          SH
+          dbus-run-session -- bash "$RUNNER_TEMP/window.sh"
       - name: Check the disk image and its universal binary
         run: |
           python3 - <<'PY'
@@ -48,6 +77,16 @@ jobs:
         with:
           name: windows-setup
           path: dist/Sidecar-Windows-Setup.exe
+      # A build to try before a release. The Mac disk image comes from the
+      # macos workflow, which can build the Mac window.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-build-windows-linux
+          path: |
+            dist/Sidecar-Windows-Setup.exe
+            dist/Sidecar-Linux.AppImage
+            dist/Sidecar-Linux.deb
+            window-linux.png
   windows:
     needs: build
     runs-on: windows-latest
@@ -69,10 +108,39 @@ jobs:
           schtasks /Query /TN Sidecar | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "start at login wasn't set up" }
           if (-not (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Sidecar" -ErrorAction SilentlyContinue)) { throw "not in Installed apps" }
-          # Uninstall while another Sidecar is still starting up, the hard case.
+          $target = (New-Object -ComObject WScript.Shell).CreateShortcut($link).TargetPath
+          if ($target -ne "$dir\sidecar-app.exe") { throw "the shortcut opens $target" }
+
+          # The window opens, and opening it again shows the same one.
+          Start-Process -FilePath "$dir\sidecar-app.exe"
+          $win = $null
+          foreach ($i in 1..40) {
+            $win = Get-Process sidecar-app -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Sidecar" }
+            if ($win) { break }
+            Start-Sleep -Seconds 1
+          }
+          if (-not $win) { throw "the Sidecar window didn't open" }
+          Start-Sleep -Seconds 6
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\window-windows.png")
+          & "$dir\sidecar.exe" app
+          Start-Sleep -Seconds 3
+          if (@(Get-Process sidecar-app).Count -ne 1) { throw "a second window opened" }
+          & "$dir\sidecar.exe" status
+          Write-Host "The Windows window opens."
+
+          # Uninstall with the window open, while another Sidecar is still
+          # starting up, the hard case.
           Start-Process -FilePath "$dir\sidecar.exe" -ArgumentList "serve", "--background" -WindowStyle Hidden
+          Get-Process | Where-Object { $_.Path -like "$dir\*" } | Format-Table Id, Name, Path
           Start-Process -Wait -FilePath "$dir\Uninstall Sidecar.exe" -ArgumentList "/S", "_?=$dir"
+          Write-Host "Still running from the install folder after uninstalling:"
+          Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$dir\*" -or $_.CommandLine -like "*$dir*" } | Format-Table ProcessId, Name, CommandLine
           if (Test-Path "$dir\sidecar.exe") { throw "uninstall left sidecar.exe" }
+          if (Test-Path "$dir\sidecar-app.exe") { throw "uninstall left sidecar-app.exe" }
           if (Test-Path $link) { throw "uninstall left the shortcut" }
           $path = [Environment]::GetEnvironmentVariable("Path", "User")
           if ($path -split ";" -contains $dir) { throw "uninstall left PATH" }
@@ -80,3 +148,9 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "uninstall left the login task" }
           Write-Host "Setup installs and uninstalls cleanly."
           exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: window-windows
+          path: window-windows.png
+          if-no-files-found: ignore
