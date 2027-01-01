@@ -1,0 +1,3 @@
+# Your runs, and the tools that bench/run.py downloads.
+results/
+.work/

@@ -1,0 +1,6 @@
+# What bench/run.py needs for GPQA Diamond, AIME 2026 and the setup check.
+# Aider Polyglot runs in Docker and installs its own.
+inspect-ai==0.3.299
+inspect-evals==0.30.0
+openai==3.77.0
+pyyaml>=6

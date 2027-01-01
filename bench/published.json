@@ -1,0 +1,109 @@
+{
+  "about": "Published API results that bench/run.py compare puts next to yours. Each entry names its source. Add an entry when a benchmark publishes a result for the model you ran; model_ids are matched against the last part of the Sidecar model name, as in claude-code/claude-sonnet-4-20250514.",
+  "results": [
+    {
+      "benchmark": "aider",
+      "model_ids": [
+        "claude-3-5-sonnet-20241022"
+      ],
+      "label": "aider leaderboard, claude-3-5-sonnet-20241022, 2025-01-17",
+      "score": 51.6,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd": 14.41,
+      "seconds_per_case": 21.4,
+      "source": "https://aider.chat/docs/leaderboards/"
+    },
+    {
+      "benchmark": "aider",
+      "model_ids": [
+        "claude-3-5-haiku-20241022"
+      ],
+      "label": "aider leaderboard, claude-3-5-haiku-20241022, 2024-12-21",
+      "score": 28.0,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd": 6.06,
+      "seconds_per_case": 31.8,
+      "source": "https://aider.chat/docs/leaderboards/"
+    },
+    {
+      "benchmark": "aider",
+      "model_ids": [
+        "claude-3-7-sonnet-20250219"
+      ],
+      "label": "aider leaderboard, claude-3-7-sonnet-20250219 (no thinking), 2025-02-24",
+      "score": 60.4,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd": 17.72,
+      "seconds_per_case": 28.3,
+      "source": "https://aider.chat/docs/leaderboards/"
+    },
+    {
+      "benchmark": "aider",
+      "model_ids": [
+        "claude-sonnet-4-20250514"
+      ],
+      "label": "aider leaderboard, claude-sonnet-4-20250514 (no thinking), 2025-05-24",
+      "score": 56.4,
+      "input_tokens": 3460663,
+      "output_tokens": 433373,
+      "cost_usd": 15.82,
+      "seconds_per_case": 29.8,
+      "source": "https://aider.chat/docs/leaderboards/"
+    },
+    {
+      "benchmark": "aider",
+      "model_ids": [
+        "claude-opus-4-20250514"
+      ],
+      "label": "aider leaderboard, claude-opus-4-20250514 (no think), 2025-05-25",
+      "score": 70.7,
+      "input_tokens": 2671437,
+      "output_tokens": 380717,
+      "cost_usd": 68.63,
+      "seconds_per_case": 42.5,
+      "source": "https://aider.chat/docs/leaderboards/"
+    },
+    {
+      "benchmark": "aider",
+      "model_ids": [
+        "claude-3-7-sonnet-20250219"
+      ],
+      "label": "aider leaderboard, claude-3-7-sonnet-20250219 (32k thinking tokens), 2025-02-24",
+      "score": 64.9,
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_usd": 36.83,
+      "seconds_per_case": 105.2,
+      "source": "https://aider.chat/docs/leaderboards/"
+    },
+    {
+      "benchmark": "aider",
+      "model_ids": [
+        "claude-sonnet-4-20250514"
+      ],
+      "label": "aider leaderboard, claude-sonnet-4-20250514 (32k thinking), 2025-05-24",
+      "score": 61.3,
+      "input_tokens": 2863068,
+      "output_tokens": 1271074,
+      "cost_usd": 26.58,
+      "seconds_per_case": 79.9,
+      "source": "https://aider.chat/docs/leaderboards/"
+    },
+    {
+      "benchmark": "aider",
+      "model_ids": [
+        "claude-opus-4-20250514"
+      ],
+      "label": "aider leaderboard, claude-opus-4-20250514 (32k thinking), 2025-05-25",
+      "score": 72.0,
+      "input_tokens": 2567514,
+      "output_tokens": 363142,
+      "cost_usd": 65.75,
+      "seconds_per_case": 44.1,
+      "source": "https://aider.chat/docs/leaderboards/"
+    }
+  ]
+}
