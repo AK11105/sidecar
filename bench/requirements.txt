@@ -1,0 +1,2 @@
+# What bench/run.py needs: Harbor, which runs Terminal-Bench.
+harbor==0.32.0

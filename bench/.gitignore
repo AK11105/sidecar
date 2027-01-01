@@ -1,0 +1,3 @@
+# Your runs, and Python's cache.
+results/
+__pycache__/

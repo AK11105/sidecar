@@ -1,0 +1,28 @@
+{
+  "about": "Published API results that bench/run.py compare puts next to yours. Each entry names its source. model_ids are matched against the last part of the Sidecar model name, as in claude-code/claude-sonnet-5-6.",
+  "results": [
+    {
+      "benchmark": "terminal-bench",
+      "model_ids": ["claude-sonnet-5-6"],
+      "label": "Vals AI, Claude Sonnet 5.6, Terminal-Bench 4.1, Dec 21, 2026",
+      "score": 62.63,
+      "plus_minus": 5.17,
+      "cost_per_task_usd": 1.85,
+      "tasks": 66,
+      "runs": 3,
+      "harness": "mini-swe-agent",
+      "source": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+    },
+    {
+      "benchmark": "terminal-bench",
+      "model_ids": ["claude-opus-5-6"],
+      "label": "Vals AI, Claude Opus 5.6, Terminal-Bench 4.1, Dec 21, 2026",
+      "score": 67.17,
+      "cost_per_task_usd": 2.56,
+      "tasks": 66,
+      "runs": 3,
+      "harness": "mini-swe-agent",
+      "source": "https://www.vals.ai/benchmarks/terminal-bench-4-1"
+    }
+  ]
+}
