@@ -32,6 +32,7 @@ python bench/run.py compare                # your results next to the published 
 - `--runs 3` runs each task three times, like the published results. One run is the default, to save plan usage.
 - `--parallel N` runs N tasks at a time, default 2. More finishes sooner and reaches a usage limit sooner.
 - `--resume` carries on a run that stopped, for example when Sidecar paused at your plan's usage limit.
+- `--dataset-version` pins a Terminal-Bench release in Harbor's registry. By default Harbor runs the latest, which is 4.1.1, the current release of Terminal-Bench 4.1, as of January 2027. `harbor dataset list` shows what's there.
 
 Each task takes dozens of requests, so a full run uses a lot of plan usage and can take a day or more with breaks at usage limits. Results go to `bench/results/`, with Harbor's job folder and `comparison.md` from `compare`. Published results live in `bench/published.json`, each with its source.
 

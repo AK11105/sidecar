@@ -13,6 +13,7 @@ Options:
     --limit N       (terminal-bench) run only the first N tasks
     --parallel N    (terminal-bench) tasks at a time, default 2
     --resume        (terminal-bench) carry on a run that stopped
+    --dataset-version V  (terminal-bench) a Terminal-Bench version in Harbor; default the latest
 
 Terminal-Bench runs with Harbor, the benchmark's own runner, and
 mini-swe-agent, the agent behind Vals AI's published results. Each task runs
@@ -38,7 +39,10 @@ from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
-DATASET = "terminal-bench/terminal-bench@4.1"
+# Terminal-Bench on Harbor's registry. With no version, Harbor runs the
+# latest release, which on Jan 1, 2027 is 4.1.1: Terminal-Bench 4.1's 66
+# tasks. This is the command the registry's own page gives.
+DATASET = "terminal-bench/terminal-bench"
 DEFAULT_MODEL = "claude-code/claude-sonnet-5-6"
 
 
@@ -127,13 +131,16 @@ def terminal_bench(a):
             die(f"nothing to resume in {job}")
         r = run(["harbor", "job", "resume", "--job-path", job], env=env)
     else:
+        if job.exists() and not (job / "result.json").exists() and not any(p.is_dir() for p in job.iterdir()):
+            shutil.rmtree(job)  # left by a run that stopped before any task started
         if job.exists():
             die(f"{job} already holds a run. Carry it on with --resume, or move it aside to start again.")
         # The agent runs inside each task's container. Sidecar listens only on
         # 127.0.0.1, which Docker Desktop reaches from a container as
         # host.docker.internal.
         api = base.replace("127.0.0.1", "host.docker.internal").replace("localhost", "host.docker.internal")
-        cmd = ["harbor", "run", "-d", DATASET,
+        dataset = f"{DATASET}@{a.dataset_version}" if a.dataset_version else DATASET
+        cmd = ["harbor", "run", "-d", dataset,
                "-a", "mini-swe-agent", "-m", f"openai/{a.model}",
                "--base-url", api + "/v1", "--api-key-name", "SIDECAR_TOKEN",
                "--api-format", "openai_chat_completions",
@@ -147,7 +154,7 @@ def terminal_bench(a):
         d.mkdir(parents=True, exist_ok=True)
         (d / "meta.json").write_text(json.dumps({
             "benchmark": "terminal-bench",
-            "dataset": DATASET,
+            "dataset": dataset,
             "agent": "mini-swe-agent",
             "model": a.model,
             "runs": a.runs,
@@ -226,6 +233,8 @@ def main():
     p.add_argument("--limit", type=int)
     p.add_argument("--parallel", type=int, default=2)
     p.add_argument("--resume", action="store_true")
+    p.add_argument("--dataset-version",
+                   help="(terminal-bench) a Terminal-Bench version in Harbor's registry; default the latest")
     a = p.parse_args()
     return {"check": check, "terminal-bench": terminal_bench, "compare": compare}[a.command](a)
 
