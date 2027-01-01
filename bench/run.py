@@ -61,20 +61,21 @@ def sidecar_cmd():
 
 
 def connection():
-    """Sidecar's base URL and token. `sidecar app --print-url` starts Sidecar
-    if it isn't running and prints the app's address with the token."""
+    """Sidecar's base URL and token. `sidecar start` starts Sidecar in the
+    background if it isn't running, and says where it is; `sidecar token`
+    prints the token. Both work the same in every Sidecar version."""
     url, token = os.environ.get("SIDECAR_URL"), os.environ.get("SIDECAR_TOKEN")
     if url and token:
         return url.rstrip("/"), token
-    out = subprocess.run([sidecar_cmd(), "app", "--print-url"], capture_output=True, text=True)
-    if out.returncode != 0:
-        die("Sidecar didn't start: " + (out.stderr.strip() or out.stdout.strip()))
-    addr = out.stdout.strip()
-    m = re.search(r"#token=(\S+)$", addr)
-    if not m:
-        die(f"unexpected answer from `sidecar app --print-url`: {addr!r}")
-    parts = urlsplit(addr)
-    return f"{parts.scheme}://{parts.netloc}", m.group(1)
+    started = subprocess.run([sidecar_cmd(), "start"], capture_output=True, text=True)
+    m = re.search(r"https?://[^\s/]+", started.stdout)
+    if started.returncode != 0 or not m:
+        die("Sidecar didn't start: " + (started.stderr.strip() or started.stdout.strip()))
+    tok = subprocess.run([sidecar_cmd(), "token"], capture_output=True, text=True)
+    token = tok.stdout.strip().splitlines()[-1] if tok.stdout.strip() else ""
+    if tok.returncode != 0 or not token:
+        die("couldn't read your Sidecar token: " + (tok.stderr.strip() or "no output from `sidecar token`"))
+    return m.group(0).rstrip(".,"), token
 
 
 def sidecar_version():
