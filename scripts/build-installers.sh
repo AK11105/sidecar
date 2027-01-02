@@ -62,7 +62,7 @@ cp packaging/linux/sidecar.desktop "$appdir/sidecar.desktop"
 cp "$icons/sidecar.png" "$appdir/sidecar.png"
 ln -s sidecar.png "$appdir/.DirIcon"
 chmod 755 "$appdir/AppRun" "$appdir/usr/bin/sidecar" "$appdir/usr/bin/sidecar-app"
-ARCH=x86_64 "$appimagetool" --no-appstream "$appdir" dist/Sidecar-Linux.AppImage >"$tmp/ai.log" 2>&1 || { cat "$tmp/ai.log"; exit 1; }
+ARCH=x86_64 "$appimagetool" --no-appstream ${APPIMAGE_RUNTIME:+--runtime-file "$APPIMAGE_RUNTIME"} "$appdir" dist/Sidecar-Linux.AppImage >"$tmp/ai.log" 2>&1 || { cat "$tmp/ai.log"; exit 1; }
 mkdir -p .pkg && cp "$src/sidecar" .pkg/sidecar && cp "$appdir/usr/bin/sidecar-app" .pkg/sidecar-app
 VERSION="$V" ARCH=amd64 nfpm package --config packaging/linux/nfpm.yaml --packager deb --target dist/Sidecar-Linux.deb >"$tmp/nfpm.log" 2>&1 || { cat "$tmp/nfpm.log"; exit 1; }
 
