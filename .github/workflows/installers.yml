@@ -73,13 +73,13 @@ jobs:
             isoinfo -R -l -i "$f" | grep -q "Applications -> /Applications"
             isoinfo -R -l -i "$f" | grep -A2 "/Sidecar.app/Contents/MacOS/" | grep -q "rwxr-xr-x"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-setup
           path: dist/Sidecar-Windows-Setup.exe
       # A build to try before a release. The Mac disk image comes from the
       # macos workflow, which can build the Mac window.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: test-build-windows-linux
           path: |
@@ -91,7 +91,7 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: windows-setup
       - name: Install, check and uninstall
@@ -148,7 +148,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "uninstall left the login task" }
           Write-Host "Setup installs and uninstalls cleanly."
           exit 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: window-windows
