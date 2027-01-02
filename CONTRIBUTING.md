@@ -4,7 +4,7 @@ Thanks for helping. Bug reports, fixes and new providers are all welcome.
 
 ## Build and test
 
-You need Go 1.23 or newer.
+You need Go 1.26.12 or newer (older Go downloads it for you).
 
 ```sh
 go build ./cmd/sidecar
