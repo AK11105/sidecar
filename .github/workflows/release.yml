@@ -5,7 +5,7 @@ on:
 concurrency:
   group: release-${{ github.ref }}
 permissions:
-  contents: write
+  contents: read
 jobs:
   # The Mac window can only be built on a Mac. If GitHub has no Mac to run
   # this, the release still goes out, and its Mac app opens in the browser.
@@ -14,12 +14,14 @@ jobs:
     timeout-minutes: 30
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - run: scripts/build-desktop.sh darwin dist/sidecar-app "${GITHUB_REF_NAME}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sidecar-app-macos
           path: dist/sidecar-app
@@ -27,15 +29,22 @@ jobs:
     needs: mac-window
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - run: go test ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - run: scripts/install-packaging-tools.sh
       - run: scripts/build-release.sh "${GITHUB_REF_NAME}"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         continue-on-error: true
         with:
           name: sidecar-app-macos
@@ -44,6 +53,18 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
         run: MAC_WINDOW="$PWD/mac/sidecar-app" scripts/build-installers.sh "${GITHUB_REF_NAME}"
+      - name: List what's inside (SBOM)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/sidecar.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Attest where the downloads were built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
       # winget manifests are kept with the workflow run, not on the release,
       # ready to submit to microsoft/winget-pkgs.
       - name: Write the winget manifests
@@ -51,7 +72,7 @@ jobs:
           python3 scripts/package-managers.py "${GITHUB_REF_NAME}" dist/checksums.txt
           mv dist/winget winget
           git checkout -- Formula bucket
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: winget-manifests
           path: winget
@@ -76,7 +97,10 @@ jobs:
       - name: Update Homebrew and Scoop
         if: ${{ !contains(github.ref_name, '-') }}
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh auth setup-git
           git fetch origin main
           git checkout -B update-packages origin/main
           python3 scripts/package-managers.py "${GITHUB_REF_NAME}" dist/checksums.txt

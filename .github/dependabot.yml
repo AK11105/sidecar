@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: gomod
-    directory: /
+    directories: ["/", "/desktop"]
     schedule:
       interval: weekly
     groups:
@@ -14,3 +14,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /bench
+    schedule:
+      interval: weekly

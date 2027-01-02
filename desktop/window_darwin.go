@@ -1,8 +1,8 @@
 package main
 
 /*
-#cgo CFLAGS: -x objective-c -fobjc-arc -mmacosx-version-min=11.0
-#cgo LDFLAGS: -framework Cocoa -framework WebKit -mmacosx-version-min=11.0
+#cgo CFLAGS: -x objective-c -fobjc-arc -mmacosx-version-min=12.0
+#cgo LDFLAGS: -framework Cocoa -framework WebKit -mmacosx-version-min=12.0
 #include <stdlib.h>
 void sc_run(const char *url, const void *icon, int iconLen);
 void sc_show_window(void);
