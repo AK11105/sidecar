@@ -15,13 +15,17 @@ on:
       - "scripts/build-desktop.sh"
       - ".github/workflows/macos.yml"
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - run: go vet ./...
@@ -36,8 +40,10 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - run: scripts/build-desktop.sh darwin dist/sidecar-app
@@ -65,7 +71,7 @@ jobs:
           "$app/Resources/bin/sidecar" stop
           pkill -f "Sidecar.app/Contents/MacOS/Sidecar" || true
           echo "The Mac window opens."
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: sidecar-app-macos
@@ -77,11 +83,13 @@ jobs:
     needs: window
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: sidecar-app-macos
           path: mac
@@ -91,7 +99,7 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
       - run: isoinfo -R -l -i dist/Sidecar-macOS.dmg | grep -A3 "/Sidecar.app/Contents/MacOS/"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-build-macos
           path: dist/Sidecar-macOS.dmg

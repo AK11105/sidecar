@@ -5,12 +5,16 @@ on:
   pull_request:
 env:
   APPIMAGE_EXTRACT_AND_RUN: "1"
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - run: scripts/install-packaging-tools.sh
@@ -73,13 +77,13 @@ jobs:
             isoinfo -R -l -i "$f" | grep -q "Applications -> /Applications"
             isoinfo -R -l -i "$f" | grep -A2 "/Sidecar.app/Contents/MacOS/" | grep -q "rwxr-xr-x"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows-setup
           path: dist/Sidecar-Windows-Setup.exe
       # A build to try before a release. The Mac disk image comes from the
       # macos workflow, which can build the Mac window.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-build-windows-linux
           path: |
@@ -91,7 +95,7 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: windows-setup
       - name: Install, check and uninstall
@@ -148,7 +152,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "uninstall left the login task" }
           Write-Host "Setup installs and uninstalls cleanly."
           exit 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: window-windows
