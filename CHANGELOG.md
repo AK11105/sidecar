@@ -4,6 +4,9 @@ All notable changes to Sidecar are listed here. Versions follow [semantic versio
 
 ## Unreleased
 
+- Security: Sidecar is now built with Go 1.26.12 and newer `golang.org/x` libraries, which fixes known vulnerabilities in the 1.0.0 downloads.
+- The Mac app now needs macOS 12 Monterey or newer.
+- Releases come with build attestations and a list of dependencies (SBOM). `SECURITY.md` shows how to check a download.
 - Sidecar opens in a window of its own on Windows, macOS and Linux, using the system's web view, instead of a browser tab. Closing the window leaves Sidecar running, with an icon in the tray or menu bar to open it again, open it in your browser, or quit. The browser and the command line still work as before; `sidecar app --browser` opens the app in the browser.
 - `bench/` runs Terminal-Bench 4.1 through Sidecar and puts your results next to the published API results for Claude Sonnet 5.6 and Opus 5.6.
 - Uninstalling on Windows now removes Sidecar even while it's running or still starting up, and updating over a running Sidecar no longer stops on a file in use.

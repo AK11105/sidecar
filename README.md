@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/AK11105/sidecar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/AK11105/sidecar?style=flat-square&color=FF6B3D&label=release"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/AK11105/sidecar"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/AK11105/sidecar/badge?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/AK11105/sidecar?style=flat-square&color=0B1026"></a>
   <img alt="Windows, macOS and Linux" src="https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-0B1026?style=flat-square">
 </p>

@@ -17,6 +17,16 @@ Include what you found, how to reproduce it, and which version (`sidecar version
 - Sidecar never reads the files where CLIs keep their logins, and never uses browser cookies.
 - Claude Code and Codex run with their tools turned off, in empty folders.
 
+## Checking a download
+
+Releases after 1.0.0 carry a signed record of the workflow run that built each file. With the [GitHub CLI](https://cli.github.com):
+
+```sh
+gh attestation verify sidecar_linux_amd64.tar.gz --repo AK11105/sidecar
+```
+
+Each of those releases also lists its dependencies in `sidecar.spdx.json`.
+
 ## Supported versions
 
 Fixes go into the latest release.
