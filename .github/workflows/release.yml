@@ -19,7 +19,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: scripts/build-desktop.sh darwin dist/sidecar-app "${GITHUB_REF_NAME}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sidecar-app-macos
           path: dist/sidecar-app
@@ -35,7 +35,7 @@ jobs:
       - run: go test ./...
       - run: scripts/install-packaging-tools.sh
       - run: scripts/build-release.sh "${GITHUB_REF_NAME}"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: sidecar-app-macos
@@ -51,7 +51,7 @@ jobs:
           python3 scripts/package-managers.py "${GITHUB_REF_NAME}" dist/checksums.txt
           mv dist/winget winget
           git checkout -- Formula bucket
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: winget-manifests
           path: winget

@@ -65,7 +65,7 @@ jobs:
           "$app/Resources/bin/sidecar" stop
           pkill -f "Sidecar.app/Contents/MacOS/Sidecar" || true
           echo "The Mac window opens."
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sidecar-app-macos
@@ -81,7 +81,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sidecar-app-macos
           path: mac
@@ -91,7 +91,7 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
       - run: isoinfo -R -l -i dist/Sidecar-macOS.dmg | grep -A3 "/Sidecar.app/Contents/MacOS/"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: test-build-macos
           path: dist/Sidecar-macOS.dmg
